@@ -1,0 +1,40 @@
+# Unity generated folders
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+
+# IDE and operating-system files
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svclog
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Unity crash and profiler output
+sysinfo.txt
+*.stackdump
+*.prof
+
+# Keep large 360 videos out of Git; add only the README placeholder.
+UnityProject/Assets/VRWorldTour/Media/360Videos/*
+!UnityProject/Assets/VRWorldTour/Media/360Videos/README.md
+
+# Local build outputs
+Artifacts/
+Releases/
