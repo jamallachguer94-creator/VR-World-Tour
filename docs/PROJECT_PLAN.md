@@ -42,8 +42,8 @@ Les scènes ne seront ajoutées à la liste de build qu'après un test dans Unit
 ### Étape A — Projet Unity propre
 
 - Cloner le dépôt avec GitHub Desktop.
-- Créer un projet Unity 3D dans `UnityProject/`.
-- Utiliser Unity Editor `6000.3.10f1`.
+- Dans Unity Hub, faire **Add > Add project from disk** et sélectionner le dossier `UnityProject/`.
+- Ouvrir le projet avec Unity Editor `6000.3.10f1`.
 - Vérifier que le projet s'ouvre et que la scène vide passe en Play Mode.
 
 ### Étape B — XR de base
@@ -72,7 +72,7 @@ Les scènes ne seront ajoutées à la liste de build qu'après un test dans Unit
 - Créer une interface lisible et confortable dans le casque.
 - Rendre les boutons utilisables avec les contrôleurs.
 - Tester les clics dans Meta XR Simulator.
-- Ne pas considérer l'interface validée tant que les clics réels simulés fonctionnent.
+- Ne pas considérer l'interface validée tant que les clics simulés fonctionnent réellement.
 
 ### Étape F — Intégration 3D
 

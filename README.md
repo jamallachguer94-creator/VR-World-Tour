@@ -19,23 +19,25 @@ Les boutons **Previous**, **Play / Pause** et **Next** pilotent les vidéos. Le 
 - Runtime XR : **OpenXR**.
 - Tests sans casque : **Meta XR Simulator** autonome.
 
-Les versions exactes des packages Unity seront choisies et vérifiées dans l'éditeur avant d'être figées dans le dépôt.
+Les versions exactes des packages XR seront ajoutées et vérifiées dans Unity avant d'être figées dans le dépôt.
 
 ## Structure du dépôt
 
 ```text
 VR-World-Tour/
 ├── docs/
-└── UnityProject/
-    └── Assets/
-        └── VRWorldTour/
-            ├── Scenes/
-            ├── Scripts/
-            ├── Prefabs/
-            ├── Materials/
-            ├── UI/
-            └── Media/
-                └── 360Videos/
+└── UnityProject/          <- ouvrir ce dossier dans Unity Hub
+    ├── Assets/
+    │   └── VRWorldTour/
+    │       ├── Scenes/
+    │       ├── Scripts/
+    │       ├── Prefabs/
+    │       ├── Materials/
+    │       ├── UI/
+    │       └── Media/
+    │           └── 360Videos/
+    ├── Packages/
+    └── ProjectSettings/
 ```
 
 ## Médias 360°
@@ -48,13 +50,14 @@ VR-World-Tour/
 ## Démarrage
 
 1. Cloner ce dépôt avec GitHub Desktop.
-2. Créer le projet Unity **dans le sous-dossier `UnityProject`** avec Unity **6000.3.10f1**.
-3. Installer les modules Android nécessaires depuis Unity Hub si ce n'est pas déjà fait.
-4. Configurer OpenXR pour la cible Quest en suivant le guide officiel Meta.
-5. Tester le démarrage XR avec Meta XR Simulator avant d'ajouter les scènes et les interactions.
+2. Dans Unity Hub, choisir **Add > Add project from disk** et sélectionner le dossier local `UnityProject`.
+3. Ouvrir avec Unity **6000.3.10f1**.
+4. Installer les modules Android nécessaires depuis Unity Hub si ce n'est pas déjà fait.
+5. Configurer OpenXR pour la cible Quest en suivant le guide officiel Meta.
+6. Tester le démarrage XR avec Meta XR Simulator avant d'ajouter les scènes et les interactions.
 
 Consulter [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) et [docs/TECHNICAL_DECISIONS.md](docs/TECHNICAL_DECISIONS.md).
 
 ## État du projet
 
-Le dépôt contient le socle documentaire et les règles de départ. Les scènes, scripts et packages seront ajoutés progressivement après validation de chaque étape dans Unity.
+Le dépôt contient le squelette Unity et les règles de départ. Les scènes, scripts et packages XR seront ajoutés progressivement après validation de chaque étape dans Unity.
