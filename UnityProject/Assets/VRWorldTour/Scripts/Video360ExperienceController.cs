@@ -1,0 +1,195 @@
+using UnityEngine;
+using UnityEngine.Video;
+
+/// <summary>
+/// Optional controller for a 360-degree video scene.
+/// Configure the VideoPlayer, VideoClip, RenderTexture and panoramic skybox
+/// material in the Inspector. The material should use Skybox/Panoramic.
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class Video360ExperienceController : MonoBehaviour
+{
+    [Header("Video")]
+    [SerializeField] private VideoPlayer videoPlayer;
+    [SerializeField] private VideoClip videoClip;
+    [SerializeField] private bool playOnStart = true;
+    [SerializeField] private bool loopVideo = true;
+
+    [Header("360 output")]
+    [SerializeField] private RenderTexture videoTexture;
+    [SerializeField] private Material panoramicSkyboxMaterial;
+
+    private Material runtimeSkyboxMaterial;
+    private Material previousSkyboxMaterial;
+    private bool playWhenPrepared;
+    private bool isPreparing;
+
+    private void Awake()
+    {
+        if (videoPlayer == null)
+        {
+            videoPlayer = GetComponent<VideoPlayer>();
+        }
+
+        if (videoPlayer == null)
+        {
+            Debug.LogError("Video360ExperienceController requires a VideoPlayer component.", this);
+            enabled = false;
+            return;
+        }
+
+        if (videoClip == null)
+        {
+            Debug.LogWarning("No VideoClip is assigned. This experience is waiting for its video.", this);
+            enabled = false;
+            return;
+        }
+
+        if (videoTexture == null)
+        {
+            Debug.LogError("Assign a RenderTexture before using this 360 video controller.", this);
+            enabled = false;
+            return;
+        }
+
+        videoPlayer.playOnAwake = false;
+        videoPlayer.source = VideoSource.VideoClip;
+        videoPlayer.clip = videoClip;
+        videoPlayer.renderMode = VideoRenderMode.RenderTexture;
+        videoPlayer.targetTexture = videoTexture;
+        videoPlayer.isLooping = loopVideo;
+        videoPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
+
+        videoPlayer.prepareCompleted += HandlePrepared;
+        videoPlayer.errorReceived += HandleVideoError;
+
+        if (panoramicSkyboxMaterial != null)
+        {
+            previousSkyboxMaterial = RenderSettings.skybox;
+            runtimeSkyboxMaterial = new Material(panoramicSkyboxMaterial);
+            runtimeSkyboxMaterial.SetTexture("_MainTex", videoTexture);
+            RenderSettings.skybox = runtimeSkyboxMaterial;
+        }
+        else
+        {
+            Debug.LogWarning(
+                "No panoramic skybox material is assigned. The video can prepare, but it will not fill the 360 view.",
+                this);
+        }
+    }
+
+    private void Start()
+    {
+        if (playOnStart)
+        {
+            Play();
+        }
+        else
+        {
+            PrepareVideo();
+        }
+    }
+
+    public void Play()
+    {
+        if (videoPlayer == null || !enabled)
+        {
+            return;
+        }
+
+        if (!videoPlayer.isPrepared)
+        {
+            playWhenPrepared = true;
+            PrepareVideo();
+            return;
+        }
+
+        videoPlayer.Play();
+    }
+
+    public void Pause()
+    {
+        playWhenPrepared = false;
+
+        if (videoPlayer != null && videoPlayer.isPlaying)
+        {
+            videoPlayer.Pause();
+        }
+    }
+
+    public void TogglePlayback()
+    {
+        if (videoPlayer == null)
+        {
+            return;
+        }
+
+        if (videoPlayer.isPlaying)
+        {
+            Pause();
+        }
+        else
+        {
+            Play();
+        }
+    }
+
+    public void StopPlayback()
+    {
+        playWhenPrepared = false;
+        isPreparing = false;
+
+        if (videoPlayer != null)
+        {
+            videoPlayer.Stop();
+        }
+    }
+
+    private void PrepareVideo()
+    {
+        if (videoPlayer == null || videoPlayer.isPrepared || isPreparing)
+        {
+            return;
+        }
+
+        isPreparing = true;
+        videoPlayer.Prepare();
+    }
+
+    private void HandlePrepared(VideoPlayer source)
+    {
+        isPreparing = false;
+
+        if (playWhenPrepared)
+        {
+            playWhenPrepared = false;
+            source.Play();
+        }
+    }
+
+    private void HandleVideoError(VideoPlayer source, string message)
+    {
+        isPreparing = false;
+        playWhenPrepared = false;
+        Debug.LogError($"360 video playback failed: {message}", this);
+    }
+
+    private void OnDestroy()
+    {
+        if (videoPlayer != null)
+        {
+            videoPlayer.prepareCompleted -= HandlePrepared;
+            videoPlayer.errorReceived -= HandleVideoError;
+        }
+
+        if (runtimeSkyboxMaterial != null)
+        {
+            if (RenderSettings.skybox == runtimeSkyboxMaterial)
+            {
+                RenderSettings.skybox = previousSkyboxMaterial;
+            }
+
+            Destroy(runtimeSkyboxMaterial);
+        }
+    }
+}

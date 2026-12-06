@@ -1,9 +1,11 @@
 # Médias vidéo 360°
 
-Place ici les vidéos de test ou les fichiers finaux sur ton ordinateur.
+Ce dossier est réservé aux vidéos utilisées par les expériences 360°.
 
-Noms de fichiers prévus pour le parcours :
-- `NASA_SpaceWalk_360.mp4`
-- `NewYork_360.mp4`
+- Les noms et les destinations seront choisis plus tard.
+- Préférer MP4 avec vidéo H.264 pour le premier test sur Android/Quest.
+- Tester chaque vidéo dans Unity puis sur l'appareil cible.
+- Les gros fichiers sont ignorés par Git : ne pas les ajouter aux commits.
+- Conserver séparément la source et les informations de licence de chaque média.
 
-Ces fichiers ne sont pas suivis par Git afin d'éviter des commits très volumineux. Le nom et les codecs définitifs seront confirmés après vérification des fichiers source. Pour le premier test, privilégier MP4/H.264.
+Les expériences 3D interactives n'ont pas besoin de déposer de vidéo dans ce dossier.

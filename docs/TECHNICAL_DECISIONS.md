@@ -4,29 +4,37 @@ Ce document note les choix de départ et les points qui doivent être vérifiés
 
 ## Unity
 
-- Version de travail : Unity Editor `6000.3.10f1`.
-- Le projet Unity sera situé dans `UnityProject/` pour séparer les documents du projet Unity.
-- Les packages seront ajoutés depuis Package Manager et leurs versions seront conservées dans `UnityProject/Packages/manifest.json` après validation.
+- Version relevée dans le projet : Unity Editor `6000.3.24f1`.
+- Le projet Unity est situé dans `UnityProject/`.
+- Le manifeste contient Meta XR All `210.0.0`, Input System `1.20.0`, XR Management `4.7.0` et OpenXR `1.16.1`.
+- Ne pas modifier les versions des packages sans vérifier leur compatibilité avec le projet existant.
+
+## Organisation
+
+- Une scène de navigation : `Assets/Scenes/MainMenu.unity` (déjà présente).
+- Cinq scènes d'expérience : `Experience01` à `Experience05` (à créer).
+- Le contenu des cinq expériences sera choisi plus tard.
+- Les scènes Unity doivent être créées et sauvegardées par Unity Editor, pas écrites manuellement en YAML.
 
 ## XR et Meta Quest
 
-- Le chemin XR retenu est **Unity OpenXR**.
-- La documentation Meta actuelle indique Unity 6000.0.66f2 ou ultérieur pour son flux de configuration OpenXR : notre version de travail est plus récente.
-- Meta XR Simulator est utilisé comme runtime autonome de simulation sur l'ordinateur. Ne pas ajouter l'ancien package `com.meta.xr.simulator` au nouveau projet.
-- Pour les interactions, choisir une seule méthode après le premier test XR. Ne pas mélanger OVR rig, Unity XR Interaction Toolkit et plusieurs modules de Canvas sans raison.
+- Chemin XR prévu : **Unity OpenXR**.
+- Vérifier la configuration Android et OpenXR dans l'éditeur avec les packages actuellement installés.
+- Meta XR Simulator est utilisé comme runtime autonome de simulation sur l'ordinateur.
+- Pour les interactions, choisir une seule méthode après le premier test XR. Ne pas mélanger OVR Rig, Unity XR Interaction Toolkit et plusieurs modules de Canvas sans raison.
 
-## Vidéo 360°
+## Vidéo 360° (optionnelle)
 
-- Utiliser Unity Video Player pour le prototype.
-- Utiliser un rendu panoramique 360° adapté au format de la vidéo.
+- Le projet comprend un contrôleur générique basé sur Unity Video Player.
+- Une scène vidéo doit fournir un VideoClip, une RenderTexture et un matériau panoramique 360° configuré dans l'Inspector.
 - Préférer MP4/H.264 pour le premier test sur Android/Quest.
 - Un fichier qui fonctionne dans Windows Editor doit quand même être vérifié sur Android : le décodage dépend des codecs disponibles sur l'appareil.
-- Ne pas figer la résolution/qualité avant d'avoir mesuré le résultat dans le casque cible.
+- Les scènes 3D interactives n'ont pas besoin du contrôleur vidéo.
 
 ## Médias et Git
 
-- Les vidéos complètes sont stockées localement hors du suivi Git par défaut.
-- Le dépôt conserve les noms attendus, les consignes d'importation et les informations de source/licence.
+- Les vidéos complètes sont stockées localement et ignorées par Git.
+- Le dépôt conserve les instructions d'importation et les informations de source/licence.
 - Les scripts, scènes, paramètres Unity et petits assets du projet sont suivis dans Git.
 
 ## Références officielles

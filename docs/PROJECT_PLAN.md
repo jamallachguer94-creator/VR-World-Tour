@@ -2,110 +2,93 @@
 
 ## 1. Objectif
 
-Construire une expérience VR fluide avec un seul parcours :
+Construire une application VR avec un menu d'accueil et cinq emplacements d'expérience personnalisables. Le contenu de chaque expérience sera choisi séparément.
 
-1. Lire la vidéo NASA en 360°.
-2. Passer à la vidéo New York en 360°.
-3. Passer à la scène 3D interactive préparée par le collaborateur.
+## 2. Organisation des scènes
 
-Le menu d'accueil permettra ensuite de relancer le parcours ou d'accéder aux expériences disponibles.
+| Scène | État | Rôle |
+|---|---|---|
+| `MainMenu` | Déjà présente | Menu d'accueil |
+| `Experience01` | À créer | Emplacement d'expérience 1 |
+| `Experience02` | À créer | Emplacement d'expérience 2 |
+| `Experience03` | À créer | Emplacement d'expérience 3 |
+| `Experience04` | À créer | Emplacement d'expérience 4 |
+| `Experience05` | À créer | Emplacement d'expérience 5 |
 
-## 2. Ce que l'utilisateur pourra faire
+La scène du menu existe déjà dans `Assets/Scenes/MainMenu.unity`. Les cinq scènes Experience restent neutres jusqu'au choix de leur contenu. Chacune pourra devenir une expérience vidéo 360° ou un environnement 3D interactif.
 
-### Dans les vidéos 360°
+## 3. Étapes de réalisation
 
-- Regarder autour de lui en bougeant la tête.
-- Lancer, mettre en pause et reprendre la lecture.
-- Passer à la vidéo précédente ou suivante.
-- Revenir à la première vidéo.
+### Étape A — Vérifier le projet existant
 
-La vidéo reste un enregistrement : elle ne donne pas de déplacement libre dans le lieu filmé.
-
-### Dans la scène 3D interactive
-
-- Regarder autour de lui.
-- Se déplacer dans l'environnement si le collaborateur fournit une scène prévue pour cela.
-- Utiliser les interactions que nous validerons avec lui.
-
-## 3. Organisation des scènes Unity
-
-| Scène | Rôle |
-|---|---|
-| `MainMenu` | Menu d'accueil et accès au parcours |
-| `VideoJourney` | Lecture des vidéos NASA et New York, avec les commandes |
-| `InteractiveExperience` | Point d'intégration de la scène 3D du collaborateur |
-
-Les scènes ne seront ajoutées à la liste de build qu'après un test dans Unity.
-
-## 4. Étapes de réalisation
-
-### Étape A — Projet Unity propre
-
-- Cloner le dépôt avec GitHub Desktop.
-- Dans Unity Hub, faire **Add > Add project from disk** et sélectionner le dossier `UnityProject/`.
-- Ouvrir le projet avec Unity Editor `6000.3.10f1`.
-- Vérifier que le projet s'ouvre et que la scène vide passe en Play Mode.
+- Cloner ou mettre à jour le dépôt avec GitHub Desktop.
+- Ouvrir `UnityProject/` avec Unity Editor `6000.3.24f1`.
+- Laisser Unity importer les packages inscrits dans le manifeste.
+- Vérifier la Console et confirmer l'absence d'erreurs de compilation.
 
 ### Étape B — XR de base
 
-- Installer XR Plug-in Management et le fournisseur OpenXR.
-- Activer OpenXR pour Android/Meta Quest.
-- Installer les packages d'interaction nécessaires après validation des versions dans Package Manager.
-- Activer le Meta XR Simulator autonome et vérifier que la caméra simulée fonctionne.
+- Vérifier XR Plug-in Management et OpenXR dans Project Settings.
+- Confirmer que la configuration Android/Quest correspond aux packages installés.
+- Lancer Meta XR Simulator et vérifier que la caméra simulée suit les mouvements.
+- Ne pas ajouter un deuxième système d'interaction concurrent.
 
-### Étape C — Premier test vidéo
+### Étape C — Créer les cinq scènes d'expérience
 
-- Créer une scène de test avec un Video Player.
-- Afficher le flux dans une sphère ou un skybox panoramique 360°.
-- Vérifier l'orientation de l'image et la rotation de la tête.
-- Tester un court fichier MP4 H.264 avant d'importer les vidéos complètes.
+Depuis Unity Editor, créer et sauvegarder :
+- `Experience01`
+- `Experience02`
+- `Experience03`
+- `Experience04`
+- `Experience05`
 
-### Étape D — Playlist
+Enregistrer les cinq scènes dans `Assets/Scenes/`. Ne pas fabriquer manuellement des fichiers Scene YAML.
 
-- Ajouter NASA et New York à la playlist.
-- Ajouter Previous, Play/Pause et Next.
-- Vérifier le passage entre les vidéos, y compris le passage de la deuxième vidéo à la scène interactive.
-- Afficher un message clair en cas de vidéo manquante ou impossible à lire.
+### Étape D — Navigation
 
-### Étape E — Interface VR
+- Ajouter `ExperienceSceneRouter` à un objet de `MainMenu`.
+- Assigner les noms exacts des cinq scènes dans l'Inspector.
+- Relier les cinq boutons du menu aux méthodes `OpenExperience01` à `OpenExperience05`.
+- Ajouter un bouton Retour au menu dans chaque expérience et le relier à `ReturnToMainMenu`.
+- Ajouter les six scènes au Build Profile actif.
+- Tester chaque transition dans l'éditeur.
+
+### Étape E — Choisir le contenu des expériences
+
+Pour chaque emplacement, décider ultérieurement s'il s'agit :
+- d'une vidéo 360° ;
+- d'une scène 3D interactive ;
+- ou d'un autre format compatible avec le projet.
+
+Ne pas importer de gros médias avant d'avoir choisi et testé les fichiers. Pour une scène vidéo, commencer par un court fichier MP4/H.264.
+
+### Étape F — Interface et interactions VR
 
 - Créer une interface lisible et confortable dans le casque.
-- Rendre les boutons utilisables avec les contrôleurs.
-- Tester les clics dans Meta XR Simulator.
-- Ne pas considérer l'interface validée tant que les clics simulés fonctionnent réellement.
-
-### Étape F — Intégration 3D
-
-- Recevoir la scène du collaborateur et vérifier sa version Unity.
-- Vérifier les dépendances, les matériaux, les scripts et les contrôles.
-- Intégrer la scène sans remplacer les scènes déjà validées.
-- Relier le bouton Next à la scène interactive.
+- Choisir une seule méthode d'interaction compatible avec la configuration XR retenue.
+- Tester les pointeurs, les boutons et la navigation avec Meta XR Simulator.
+- Ne pas considérer les interactions comme validées tant que les clics simulés fonctionnent réellement.
 
 ### Étape G — Build et validation
 
-- Ajouter les scènes finales aux Build Profiles.
+- Vérifier les six scènes incluses dans le Build Profile Android.
 - Construire une version Android.
-- Vérifier la lecture vidéo, les commandes et le passage entre les scènes.
-- Faire un dernier test sur un appareil cible avant de considérer le projet terminé.
+- Tester la navigation, les médias et les interactions sur l'appareil cible.
+- Corriger les erreurs avant la démonstration.
 
-## 5. Règles pour éviter les problèmes précédents
+## 4. Règles de travail
 
 - Avancer par une seule étape testable à la fois.
-- Ne pas ajouter plusieurs systèmes d'interaction concurrents.
-- Ne pas ajouter un ancien package Meta XR Simulator : utiliser l'application autonome actuelle.
-- Tester d'abord avec une courte vidéo H.264.
+- Ne pas mélanger plusieurs systèmes d'interaction concurrents.
+- Ne pas supposer qu'une vidéo lisible dans Windows fonctionnera automatiquement sur Android.
 - Ne pas inclure les gros fichiers vidéo dans les commits.
-- Faire des commits regroupés lorsque l'étape est vérifiée, plutôt qu'un commit pour chaque petite modification.
+- Regrouper les commits après validation d'une étape.
 
-## 6. Critères de validation
+## 5. Critères de validation
 
-Le projet est prêt pour la démonstration lorsque :
-
-- Le lancement ouvre le bon parcours.
-- La vidéo 360° est visible tout autour de l'utilisateur.
-- La tête simulée contrôle correctement la vue.
-- Les boutons répondent aux contrôleurs simulés.
-- Previous, Play/Pause et Next fonctionnent.
-- Le passage NASA → New York → scène 3D fonctionne.
-- La scène du collaborateur ne présente pas d'erreurs bloquantes.
-- Le build Android est vérifié sur l'appareil cible.
+Le projet sera prêt lorsque :
+- le menu d'accueil s'ouvre correctement ;
+- les cinq boutons ouvrent chacun leur scène prévue ;
+- le retour au menu fonctionne depuis chaque scène ;
+- les médias et interactions présents dans chaque scène fonctionnent sur la cible ;
+- le Build Android démarre sans erreur bloquante.

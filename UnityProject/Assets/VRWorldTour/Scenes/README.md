@@ -1,9 +1,13 @@
 # Scènes Unity
 
-Les scènes prévues sont :
+La scène d'accueil existante se trouve dans `Assets/Scenes/MainMenu.unity`.
 
-- `MainMenu.unity`
-- `VideoJourney.unity`
-- `InteractiveExperience.unity`
+Créer et sauvegarder les cinq scènes d'expérience depuis Unity Editor dans `Assets/Scenes/` :
 
-Crée-les depuis Unity Editor. Ne crée pas manuellement des fichiers de scène YAML : Unity doit générer et sauvegarder les scènes et leurs métadonnées.
+- `Experience01.unity`
+- `Experience02.unity`
+- `Experience03.unity`
+- `Experience04.unity`
+- `Experience05.unity`
+
+Ne pas créer manuellement des fichiers de scène YAML : Unity doit générer les scènes et leurs fichiers .meta. Après création, ajouter les six scènes au Build Profile actif.
