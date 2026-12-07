@@ -12,8 +12,8 @@ using UnityEngine.UI;
 public sealed class MainMenuUIController : MonoBehaviour
 {
     private const string CanvasObjectName = "WorldTour_MainMenuCanvas";
-    private const float CanvasDistance = 1.6f;
-    private const float CanvasScale = 0.0006f;
+    private const float CanvasDistance = 1.15f;
+    private const float CanvasScale = 0.00085f;
 
     private static readonly Color BackgroundColor = new Color(0.025f, 0.045f, 0.085f, 0.98f);
     private static readonly Color[] CardColors =
@@ -57,6 +57,7 @@ public sealed class MainMenuUIController : MonoBehaviour
             canvas = BuildMenu(viewCamera);
         }
 
+        ApplyMenuCanvasPose(canvas, viewCamera);
         WireMenuButtons(canvas);
         menuReady = true;
     }
@@ -80,9 +81,36 @@ public sealed class MainMenuUIController : MonoBehaviour
         }
 
         uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        if (FindMenuCanvas() == null)
+        RectTransform canvas = FindMenuCanvas();
+        if (canvas == null)
         {
-            BuildMenu(viewCamera);
+            canvas = BuildMenu(viewCamera);
+        }
+
+        ApplyMenuCanvasPose(canvas, viewCamera);
+    }
+
+    private void ApplyMenuCanvasPose(RectTransform canvasRect, Camera viewCamera)
+    {
+        canvasRect.SetParent(viewCamera.transform, false);
+        canvasRect.localPosition = new Vector3(0f, 0f, CanvasDistance);
+        canvasRect.localRotation = Quaternion.identity;
+        canvasRect.localScale = Vector3.one * CanvasScale;
+        canvasRect.sizeDelta = new Vector2(1600f, 900f);
+
+        Canvas canvas = canvasRect.GetComponent<Canvas>();
+        if (canvas != null)
+        {
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = viewCamera;
+            canvas.sortingOrder = 100;
+        }
+
+        CanvasScaler scaler = canvasRect.GetComponent<CanvasScaler>();
+        if (scaler != null)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.dynamicPixelsPerUnit = 25f;
         }
     }
 

@@ -61,8 +61,23 @@ Final tracking and controller behavior must still be verified on the target Meta
 
 ## 5. Layout values
 
-- Main menu: 1.6 m in front of CenterEyeAnchor.
-- Return button: 1.5 m in front of CenterEyeAnchor.
+- Main menu: 1.15 m in front of CenterEyeAnchor, with a larger 0.00085 world scale.
+- Return button: 1.05 m in front of CenterEyeAnchor, with a 0.001 world scale.
+- These poses are reapplied at runtime and by the editor helper, even when the Canvas already exists in the saved scene.
 - Both canvases are saved into the scenes, so the Interaction SDK Quick Actions can add persistent interaction components.
 
 The setup tool does not edit AndroidManifest.xml, the Android application entry mode, or the OpenXR loader settings.
+
+
+## 6. Troubleshooting: controller moves but ray is missing
+
+If the simulated controller follows the mouse but no laser/ray is visible after entering an experience scene:
+
+1. Confirm Point & click remains enabled.
+2. Confirm Action input and the matching Left/Right input refer to the same controller.
+3. Enable ISDK pointer offset.
+4. In the active experience scene, expand OVRCameraRig and confirm OVRComprehensiveInteractionRig is a child of it.
+5. Select the scene's EventSystem. Confirm there is one PointableCanvasModule. Meta documents that it should be the highest-priority (first) input module or have exclusive mode enabled.
+6. Select Experience_ReturnCanvas and confirm the Ray Interaction Quick Action components are present.
+
+Do not add duplicate rigs, PointableCanvasModules, or UI input modules while diagnosing. If the ray is still missing, capture the active experience scene's Hierarchy and the EventSystem Inspector.

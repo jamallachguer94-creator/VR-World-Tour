@@ -35,7 +35,8 @@ Ce document distingue ce qui est enregistré dans GitHub de ce qui a été réel
 ## 3. À terminer après validation
 
 ### Interface et VR
-- [ ] Ajuster l'apparence après observation dans Meta XR Simulator.
+- [x] Corriger les positions des Canvas existants : menu à 1.15 m, bouton retour à 1.05 m.
+- [ ] Vérifier le réglage ISDK pointer offset et la persistance du rayon après changement de scène.
 - [ ] Vérifier XR Rig / suivi de tête et OpenXR sur Android/Quest.
 - [ ] Vérifier l'interaction des contrôleurs et des mains sur le casque cible.
 

@@ -36,6 +36,8 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
             canvas = BuildReturnButton(viewCamera);
         }
 
+        ApplyReturnCanvasPose(canvas, viewCamera);
+
         Button returnButton = canvas.GetComponentInChildren<Button>(true);
         if (returnButton != null)
         {
@@ -62,9 +64,36 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
             return;
         }
 
-        if (FindReturnCanvas() == null)
+        RectTransform canvas = FindReturnCanvas();
+        if (canvas == null)
         {
-            BuildReturnButton(viewCamera);
+            canvas = BuildReturnButton(viewCamera);
+        }
+
+        ApplyReturnCanvasPose(canvas, viewCamera);
+    }
+
+    private static void ApplyReturnCanvasPose(RectTransform canvasRect, Camera viewCamera)
+    {
+        canvasRect.SetParent(viewCamera.transform, false);
+        canvasRect.localPosition = new Vector3(-0.28f, 0.25f, 1.05f);
+        canvasRect.localRotation = Quaternion.identity;
+        canvasRect.localScale = Vector3.one * 0.001f;
+        canvasRect.sizeDelta = new Vector2(460f, 112f);
+
+        Canvas canvas = canvasRect.GetComponent<Canvas>();
+        if (canvas != null)
+        {
+            canvas.renderMode = RenderMode.WorldSpace;
+            canvas.worldCamera = viewCamera;
+            canvas.sortingOrder = 100;
+        }
+
+        CanvasScaler scaler = canvasRect.GetComponent<CanvasScaler>();
+        if (scaler != null)
+        {
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.dynamicPixelsPerUnit = 25f;
         }
     }
 
@@ -118,9 +147,9 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
 
         RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
         canvasRect.SetParent(viewCamera.transform, false);
-        canvasRect.localPosition = new Vector3(-0.35f, 0.33f, 1.5f);
+        canvasRect.localPosition = new Vector3(-0.28f, 0.25f, 1.05f);
         canvasRect.localRotation = Quaternion.identity;
-        canvasRect.localScale = Vector3.one * 0.0008f;
+        canvasRect.localScale = Vector3.one * 0.001f;
         canvasRect.sizeDelta = new Vector2(460f, 112f);
 
         Canvas canvas = canvasObject.GetComponent<Canvas>();
