@@ -313,7 +313,7 @@ public static class WorldTour360VideoSceneSetup
         SetMaterialFloat(material, "_Mapping", 1f);      // Latitude / Longitude
         SetMaterialFloat(material, "_ImageType", 0f);    // 360 degrees
         SetMaterialFloat(material, "_Rotation", 0f);
-        SetMaterialFloat(material, "_Exposure", 1f);
+        SetMaterialFloat(material, "_Exposure", 0.5f); // Reduce over-bright 360 video skyboxes.
         SetMaterialFloat(material, "_MirrorOnBack", 0f);
 
         if (material.HasProperty("_Tint"))
