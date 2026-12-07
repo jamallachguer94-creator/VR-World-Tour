@@ -4,13 +4,17 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 /// <summary>
-/// Builds a clean world-space menu with five experience buttons at runtime.
-/// Attach this component to the Main Camera in MainMenu.
+/// Builds and wires the five-experience world-space menu.
+/// Attach this component to the CenterEyeAnchor camera in MainMenu.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
 public sealed class MainMenuUIController : MonoBehaviour
 {
+    private const string CanvasObjectName = "WorldTour_MainMenuCanvas";
+    private const float CanvasDistance = 1.6f;
+    private const float CanvasScale = 0.0006f;
+
     private static readonly Color BackgroundColor = new Color(0.025f, 0.045f, 0.085f, 0.98f);
     private static readonly Color[] CardColors =
     {
@@ -22,11 +26,11 @@ public sealed class MainMenuUIController : MonoBehaviour
     };
 
     private Font uiFont;
-    private bool menuCreated;
+    private bool menuReady;
 
     private void Start()
     {
-        if (menuCreated)
+        if (menuReady)
         {
             return;
         }
@@ -46,8 +50,46 @@ public sealed class MainMenuUIController : MonoBehaviour
 
         EnsureInputSystemEventSystem();
         uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        BuildMenu(viewCamera);
-        menuCreated = true;
+
+        RectTransform canvas = FindMenuCanvas();
+        if (canvas == null)
+        {
+            canvas = BuildMenu(viewCamera);
+        }
+
+        WireMenuButtons(canvas);
+        menuReady = true;
+    }
+
+    /// <summary>
+    /// Called by the editor setup tool so the Canvas is saved in the scene.
+    /// A saved Canvas is required before Meta's Ray Canvas Quick Action can be used.
+    /// </summary>
+    public void BuildMenuForEditor()
+    {
+        if (Application.isPlaying)
+        {
+            return;
+        }
+
+        Camera viewCamera = GetComponent<Camera>();
+        if (viewCamera == null)
+        {
+            Debug.LogError("Cannot build the menu: this object has no Camera.", this);
+            return;
+        }
+
+        uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        if (FindMenuCanvas() == null)
+        {
+            BuildMenu(viewCamera);
+        }
+    }
+
+    private RectTransform FindMenuCanvas()
+    {
+        Transform existing = transform.Find(CanvasObjectName);
+        return existing != null ? existing.GetComponent<RectTransform>() : null;
     }
 
     private static void EnsureInputSystemEventSystem()
@@ -55,7 +97,7 @@ public sealed class MainMenuUIController : MonoBehaviour
         EventSystem eventSystem = EventSystem.current;
         if (eventSystem == null)
         {
-            eventSystem = Object.FindObjectOfType<EventSystem>();
+            eventSystem = Object.FindAnyObjectByType<EventSystem>();
         }
 
         if (eventSystem == null)
@@ -64,16 +106,31 @@ public sealed class MainMenuUIController : MonoBehaviour
             eventSystem = eventSystemObject.AddComponent<EventSystem>();
         }
 
-        if (eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+        // Meta's Ray Canvas Quick Action installs this module. Do not add a
+        // second UI input module when the Meta module is already present.
+        bool hasMetaPointableModule = false;
+        MonoBehaviour[] behaviours = eventSystem.GetComponents<MonoBehaviour>();
+        for (int i = 0; i < behaviours.Length; i++)
+        {
+            if (behaviours[i] != null &&
+                behaviours[i].GetType().Name == "PointableCanvasModule")
+            {
+                hasMetaPointableModule = true;
+                break;
+            }
+        }
+
+        if (!hasMetaPointableModule &&
+            eventSystem.GetComponent<InputSystemUIInputModule>() == null)
         {
             eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
         }
     }
 
-    private void BuildMenu(Camera viewCamera)
+    private RectTransform BuildMenu(Camera viewCamera)
     {
         GameObject canvasObject = new GameObject(
-            "WorldTour_MainMenuCanvas",
+            CanvasObjectName,
             typeof(RectTransform),
             typeof(Canvas),
             typeof(CanvasScaler),
@@ -81,9 +138,9 @@ public sealed class MainMenuUIController : MonoBehaviour
 
         RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
         canvasRect.SetParent(viewCamera.transform, false);
-        canvasRect.localPosition = new Vector3(0f, 0f, 2.35f);
+        canvasRect.localPosition = new Vector3(0f, 0f, CanvasDistance);
         canvasRect.localRotation = Quaternion.identity;
-        canvasRect.localScale = Vector3.one * 0.001f;
+        canvasRect.localScale = Vector3.one * CanvasScale;
         canvasRect.sizeDelta = new Vector2(1600f, 900f);
 
         Canvas canvas = canvasObject.GetComponent<Canvas>();
@@ -93,7 +150,7 @@ public sealed class MainMenuUIController : MonoBehaviour
 
         CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-        scaler.dynamicPixelsPerUnit = 10f;
+        scaler.dynamicPixelsPerUnit = 25f;
 
         CreateImage("Background", canvasRect, Vector2.zero, new Vector2(1600f, 900f), BackgroundColor);
 
@@ -125,7 +182,6 @@ public sealed class MainMenuUIController : MonoBehaviour
             new Color(0.16f, 0.72f, 0.88f, 1f));
 
         float[] cardPositions = { -570f, -285f, 0f, 285f, 570f };
-
         for (int i = 0; i < 5; i++)
         {
             CreateExperienceButton(canvasRect, i, cardPositions[i]);
@@ -150,6 +206,39 @@ public sealed class MainMenuUIController : MonoBehaviour
             15,
             new Color(0.34f, 0.43f, 0.56f, 1f),
             FontStyle.Normal);
+
+        return canvasRect;
+    }
+
+    private void WireMenuButtons(RectTransform canvas)
+    {
+        Button[] buttons = canvas.GetComponentsInChildren<Button>(true);
+        const string buttonPrefix = "ExperienceButton_";
+
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            Button button = buttons[i];
+            if (!button.name.StartsWith(buttonPrefix))
+            {
+                continue;
+            }
+
+            string numberText = button.name.Substring(buttonPrefix.Length);
+            if (!int.TryParse(numberText, out int oneBasedIndex))
+            {
+                continue;
+            }
+
+            int sceneIndex = oneBasedIndex - 1;
+            if (sceneIndex < 0 || sceneIndex >= 5)
+            {
+                continue;
+            }
+
+            button.onClick.RemoveAllListeners();
+            button.onClick.AddListener(
+                () => ExperienceSceneRouter.Instance?.OpenExperience(sceneIndex));
+        }
     }
 
     private void CreateExperienceButton(RectTransform parent, int index, float xPosition)
@@ -175,6 +264,7 @@ public sealed class MainMenuUIController : MonoBehaviour
         Button button = buttonObject.GetComponent<Button>();
         button.targetGraphic = cardImage;
         button.transition = Selectable.Transition.ColorTint;
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
 
         ColorBlock colors = button.colors;
         colors.normalColor = CardColors[index];
@@ -222,9 +312,6 @@ public sealed class MainMenuUIController : MonoBehaviour
             17,
             new Color(0.77f, 0.88f, 0.96f, 1f),
             FontStyle.Bold);
-
-        int sceneIndex = index;
-        button.onClick.AddListener(() => ExperienceSceneRouter.Instance?.OpenExperience(sceneIndex));
     }
 
     private void CreateImage(

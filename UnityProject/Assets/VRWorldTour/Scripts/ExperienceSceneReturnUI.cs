@@ -4,13 +4,15 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 /// <summary>
-/// Adds a small world-space return button to an experience scene.
-/// Attach this component to that scene's Main Camera.
+/// Adds and wires a world-space return button in an experience scene.
+/// Attach this component to the CenterEyeAnchor camera.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
 public sealed class ExperienceSceneReturnUI : MonoBehaviour
 {
+    private const string CanvasObjectName = "Experience_ReturnCanvas";
+
     private void Start()
     {
         if (ExperienceSceneRouter.Instance == null)
@@ -19,8 +21,57 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
             return;
         }
 
+        Camera viewCamera = GetComponent<Camera>();
+        if (viewCamera == null)
+        {
+            Debug.LogError("ExperienceSceneReturnUI needs a Camera component.", this);
+            return;
+        }
+
         EnsureInputSystemEventSystem();
-        BuildReturnButton(GetComponent<Camera>());
+
+        RectTransform canvas = FindReturnCanvas();
+        if (canvas == null)
+        {
+            canvas = BuildReturnButton(viewCamera);
+        }
+
+        Button returnButton = canvas.GetComponentInChildren<Button>(true);
+        if (returnButton != null)
+        {
+            returnButton.onClick.RemoveAllListeners();
+            returnButton.onClick.AddListener(
+                () => ExperienceSceneRouter.Instance?.ReturnToMainMenu());
+        }
+    }
+
+    /// <summary>
+    /// Called by the editor setup tool so the return Canvas is saved in the scene.
+    /// </summary>
+    public void BuildReturnButtonForEditor()
+    {
+        if (Application.isPlaying)
+        {
+            return;
+        }
+
+        Camera viewCamera = GetComponent<Camera>();
+        if (viewCamera == null)
+        {
+            Debug.LogError("Cannot build the return button: this object has no Camera.", this);
+            return;
+        }
+
+        if (FindReturnCanvas() == null)
+        {
+            BuildReturnButton(viewCamera);
+        }
+    }
+
+    private RectTransform FindReturnCanvas()
+    {
+        Transform existing = transform.Find(CanvasObjectName);
+        return existing != null ? existing.GetComponent<RectTransform>() : null;
     }
 
     private static void EnsureInputSystemEventSystem()
@@ -28,7 +79,7 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
         EventSystem eventSystem = EventSystem.current;
         if (eventSystem == null)
         {
-            eventSystem = Object.FindObjectOfType<EventSystem>();
+            eventSystem = Object.FindAnyObjectByType<EventSystem>();
         }
 
         if (eventSystem == null)
@@ -37,16 +88,29 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
             eventSystem = eventSystemObject.AddComponent<EventSystem>();
         }
 
-        if (eventSystem.GetComponent<InputSystemUIInputModule>() == null)
+        bool hasMetaPointableModule = false;
+        MonoBehaviour[] behaviours = eventSystem.GetComponents<MonoBehaviour>();
+        for (int i = 0; i < behaviours.Length; i++)
+        {
+            if (behaviours[i] != null &&
+                behaviours[i].GetType().Name == "PointableCanvasModule")
+            {
+                hasMetaPointableModule = true;
+                break;
+            }
+        }
+
+        if (!hasMetaPointableModule &&
+            eventSystem.GetComponent<InputSystemUIInputModule>() == null)
         {
             eventSystem.gameObject.AddComponent<InputSystemUIInputModule>();
         }
     }
 
-    private static void BuildReturnButton(Camera viewCamera)
+    private static RectTransform BuildReturnButton(Camera viewCamera)
     {
         GameObject canvasObject = new GameObject(
-            "Experience_ReturnCanvas",
+            CanvasObjectName,
             typeof(RectTransform),
             typeof(Canvas),
             typeof(CanvasScaler),
@@ -54,9 +118,9 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
 
         RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
         canvasRect.SetParent(viewCamera.transform, false);
-        canvasRect.localPosition = new Vector3(-0.55f, 0.40f, 2.15f);
+        canvasRect.localPosition = new Vector3(-0.35f, 0.33f, 1.5f);
         canvasRect.localRotation = Quaternion.identity;
-        canvasRect.localScale = Vector3.one * 0.001f;
+        canvasRect.localScale = Vector3.one * 0.0008f;
         canvasRect.sizeDelta = new Vector2(460f, 112f);
 
         Canvas canvas = canvasObject.GetComponent<Canvas>();
@@ -66,7 +130,7 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
 
         CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-        scaler.dynamicPixelsPerUnit = 10f;
+        scaler.dynamicPixelsPerUnit = 25f;
 
         GameObject buttonObject = new GameObject(
             "BackToMainMenuButton",
@@ -88,7 +152,12 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
         Button button = buttonObject.GetComponent<Button>();
         button.targetGraphic = background;
         button.transition = Selectable.Transition.ColorTint;
-        button.onClick.AddListener(() => ExperienceSceneRouter.Instance?.ReturnToMainMenu());
+
+        ColorBlock colors = button.colors;
+        colors.normalColor = new Color(0.035f, 0.20f, 0.32f, 0.96f);
+        colors.highlightedColor = new Color(0.10f, 0.36f, 0.50f, 1f);
+        colors.pressedColor = new Color(0.02f, 0.12f, 0.22f, 1f);
+        button.colors = colors;
 
         GameObject labelObject = new GameObject(
             "Label",
@@ -111,5 +180,7 @@ public sealed class ExperienceSceneReturnUI : MonoBehaviour
         label.color = Color.white;
         label.alignment = TextAnchor.MiddleCenter;
         label.raycastTarget = false;
+
+        return canvasRect;
     }
 }
