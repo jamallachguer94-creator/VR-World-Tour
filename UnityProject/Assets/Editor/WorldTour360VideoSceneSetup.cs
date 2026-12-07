@@ -141,7 +141,7 @@ public static class WorldTour360VideoSceneSetup
                     videoPlayer.waitForFirstFrame = true;
                     videoPlayer.skipOnDrop = true;
                     videoPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
-                    videoPlayer.controlledAudioTrackCount = clip.audioTrackCount > 0 ? 1 : 0;
+                    videoPlayer.controlledAudioTrackCount = (ushort)(clip.audioTrackCount > 0 ? 1 : 0);
 
                     if (clip.audioTrackCount > 0)
                     {
