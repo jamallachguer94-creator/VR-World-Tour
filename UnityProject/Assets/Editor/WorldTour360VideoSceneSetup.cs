@@ -38,10 +38,10 @@ public static class WorldTour360VideoSceneSetup
     {
         new SceneVideo("Experience01", "nasa"),
         new SceneVideo("Experience02", "nxvqgq7vsns"),
-        new SceneVideo("Experience03", "3v15ib3pc94"),
-        new SceneVideo("Experience04", "hedzv7d4cbq"),
+        new SceneVideo("Experience03", "virtualplantcell360"),
+        new SceneVideo("Experience04", "earth360callofscience"),
         new SceneVideo("Experience05", "msi5vfpm mse"),
-        new SceneVideo("Experience06", "w4vpgzjixui")
+        new SceneVideo("Experience06", "anitkabir360")
     };
 
     [MenuItem("VR World Tour/Configure 360 Video Players in 6 Populated Scenes")]
