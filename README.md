@@ -2,7 +2,7 @@
 
 Projet Unity d'expérience VR composé d'un menu d'accueil et de **cinq scènes d'expérience personnalisables**.
 
-## Organisation prévue
+## Organisation
 
 - `MainMenu` : menu d'accueil.
 - `Experience01` à `Experience05` : cinq emplacements indépendants. Le contenu de chaque scène sera choisi plus tard.
@@ -11,30 +11,38 @@ Chaque emplacement pourra accueillir, selon le choix final, une vidéo 360° ou 
 
 ## Environnement du projet
 
-- Unity Editor : **6000.3.24f1** (version inscrite dans `ProjectSettings/ProjectVersion.txt`).
+- Unity Editor : **6000.3.24f1**.
 - Cible prévue : Meta Quest / Android.
 - Base XR : OpenXR.
-- Packages présents : Meta XR All 210.0.0, Input System 1.20.0, XR Management 4.7.0 et OpenXR 1.16.1.
+- Packages : Meta XR All 210.0.0, Input System 1.20.0, XR Management 4.7.0 et OpenXR 1.16.1.
 
-## Démarrage
+## Scènes déjà enregistrées
 
-1. Cloner le dépôt avec GitHub Desktop.
-2. Dans Unity Hub, choisir **Add > Add project from disk**.
-3. Sélectionner le dossier local `UnityProject`.
-4. Ouvrir avec Unity **6000.3.24f1**.
-5. Vérifier l'import des packages et l'absence d'erreurs de compilation avant de continuer.
+Les six scènes sont présentes dans `Assets/Scenes/` et inscrites dans `ProjectSettings/EditorBuildSettings.asset` :
 
-## Scènes
-
-La scène `MainMenu` existe déjà dans `Assets/Scenes/MainMenu.unity`. Les cinq scènes d'expérience à créer sont :
-
+- `MainMenu`
 - `Experience01`
 - `Experience02`
 - `Experience03`
 - `Experience04`
 - `Experience05`
 
-Les six scènes doivent être ajoutées au Build Profile actif depuis Unity Editor après leur création.
+Les cinq scènes d'expérience sont des bases neutres : leur contenu et l'interface seront créés ensuite dans Unity Editor.
+
+## Scripts disponibles
+
+- `ExperienceSceneRouter.cs` : navigation entre les cinq scènes et retour au menu.
+- `Video360ExperienceController.cs` : contrôleur optionnel pour les scènes qui utiliseront une vidéo 360°.
+
+Le module Unity Video est activé dans le manifeste et le lock file. La compilation locale doit encore être vérifiée dans Unity.
+
+## Démarrage
+
+1. Cloner ou mettre à jour le dépôt avec GitHub Desktop.
+2. Dans Unity Hub, choisir **Add > Add project from disk**.
+3. Sélectionner le dossier local `UnityProject`.
+4. Ouvrir avec Unity **6000.3.24f1**.
+5. Laisser Unity résoudre les packages puis vérifier la Console.
 
 ## Médias 360°
 
@@ -43,6 +51,6 @@ Les six scènes doivent être ajoutées au Build Profile actif depuis Unity Edit
 - Les vidéos volumineuses restent en local et ne sont pas poussées dans Git.
 - Conserver les informations de source et de licence des médias.
 
-## État actuel
+## Suivi
 
-Le dépôt contient le projet Unity, la scène MainMenu déjà sauvegardée, un routeur générique vers cinq scènes d'expérience et un contrôleur optionnel de lecture 360°. Les cinq scènes d'expérience et leur contenu restent à créer et à choisir.
+Consulter [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) pour voir ce qui est déjà dans le dépôt, ce qui doit encore être testé et les prochaines étapes.
