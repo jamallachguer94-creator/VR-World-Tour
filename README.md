@@ -14,8 +14,8 @@ Répartition prévue des six vidéos actuellement raccordées :
 |---|---|
 | `Experience01` | NASA — Astronaut Training / Space Walk |
 | `Experience02` | Luzern–Interlaken Express — Switzerland |
-| `Experience03` | It — 360° (projection à vérifier) |
-| `Experience04` | BBC — Spacewalk (projection à vérifier) |
+| `Experience03` | Virtual Plant Cell — 360° éducatif |
+| `Experience04` | Earth 360 — NASA/JPL, Groenland et récifs coralliens |
 | `Experience05` | SpongeBob — Krusty Krab |
 | `Experience06` | Anıtkabir — visite panoramique 360° |
 | `Experience07` | Coming Soon |
