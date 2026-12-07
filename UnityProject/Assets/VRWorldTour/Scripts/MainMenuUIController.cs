@@ -136,7 +136,7 @@ public sealed class MainMenuUIController : MonoBehaviour
     private static void EnsureInputSystemEventSystem()
     {
         EventSystem eventSystem = EventSystem.current;
-        if (eventSystem == null) eventSystem = Object.FindAnyObjectByType<EventSystem>();
+        if (eventSystem == null) eventSystem = UnityEngine.Object.FindAnyObjectByType<EventSystem>();
 
         if (eventSystem == null)
         {
