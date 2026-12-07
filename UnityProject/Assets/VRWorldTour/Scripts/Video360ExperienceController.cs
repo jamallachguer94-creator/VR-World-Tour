@@ -15,6 +15,10 @@ public sealed class Video360ExperienceController : MonoBehaviour
     [SerializeField] private bool playOnStart = true;
     [SerializeField] private bool loopVideo = true;
 
+    [Header("Audio")]
+    [SerializeField] private AudioSource audioSource;
+    [SerializeField, Range(0f, 1f)] private float audioVolume = 1f;
+
     [Header("360 output")]
     [SerializeField] private RenderTexture videoTexture;
     [SerializeField] private Material panoramicSkyboxMaterial;
@@ -58,7 +62,8 @@ public sealed class Video360ExperienceController : MonoBehaviour
         videoPlayer.renderMode = VideoRenderMode.RenderTexture;
         videoPlayer.targetTexture = videoTexture;
         videoPlayer.isLooping = loopVideo;
-        videoPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
+
+        ConfigureAudioOutput();
 
         videoPlayer.prepareCompleted += HandlePrepared;
         videoPlayer.errorReceived += HandleVideoError;
@@ -76,6 +81,46 @@ public sealed class Video360ExperienceController : MonoBehaviour
                 "No panoramic skybox material is assigned. The video can prepare, but it will not fill the 360 view.",
                 this);
         }
+    }
+
+    private void ConfigureAudioOutput()
+    {
+        if (videoClip.audioTrackCount == 0)
+        {
+            videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
+            Debug.LogError(
+                "The assigned VideoClip has no imported audio track. Select the video asset and enable " +
+                "Import Audio, or use VR World Tour > Repair Audio Import for All 360 Videos.",
+                this);
+            return;
+        }
+
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+        }
+
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+        }
+
+        // 2D output preserves stereo/binaural ambience without placing sound at a point in the scene.
+        audioSource.playOnAwake = false;
+        audioSource.loop = false;
+        audioSource.spatialBlend = 0f;
+        audioSource.volume = audioVolume;
+        audioSource.mute = false;
+
+        videoPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
+        videoPlayer.controlledAudioTrackCount = 1;
+        videoPlayer.EnableAudioTrack(0, true);
+        videoPlayer.SetTargetAudioSource(0, audioSource);
+
+        Debug.Log(
+            "360 video audio configured through a 2D AudioSource. Imported audio tracks: " +
+            videoClip.audioTrackCount + ".",
+            this);
     }
 
     private void Start()
