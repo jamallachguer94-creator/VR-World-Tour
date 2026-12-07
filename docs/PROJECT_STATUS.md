@@ -1,86 +1,102 @@
-# État d'avancement — VR World Tour
+# État du projet — VR World Tour
 
 Dernière mise à jour : 7 décembre 2026.
 
-Ce document distingue ce qui est enregistré dans GitHub de ce qui a été réellement exécuté dans Unity ou testé sur un casque.
+Ce document sépare les éléments présents dans GitHub, les résultats rapportés dans Unity et les validations qui restent à faire.
 
-## 1. Déjà préparé dans GitHub
+## 1. Ce qui est présent dans GitHub
 
-- [x] Projet Unity UnityProject/, version 6000.3.24f1.
-- [x] Packages XR enregistrés : Meta XR All 210.0.0, Input System 1.20.0, XR Management 4.7.0, OpenXR 1.16.1.
-- [x] Module Unity Video com.unity.modules.video 1.0.0 ajouté au manifeste et au lock file.
-- [x] Scène MainMenu et cinq scènes Experience01 à Experience05.
-- [x] Les six scènes sont inscrites dans EditorBuildSettings.asset.
-- [x] Routeur persistant ExperienceSceneRouter.cs attaché aux six scènes.
-- [x] Menu et bouton de retour préparés pour être sauvegardés en World Space dans les scènes.
-- [x] Outil Editor WorldTourMetaXRSetup.cs ajouté pour installer l'OVRCameraRig et sauvegarder les canvases dans les six scènes.
-- [x] Guide des Quick Actions Meta : docs/META_XR_SETUP.md.
-- [x] Contrôleur vidéo 360° optionnel : Video360ExperienceController.cs.
-- [x] Configuration Android enregistrée avec GameActivity seule (androidApplicationEntry: 2).
+- [x] Projet Unity `UnityProject/`, version `6000.3.24f1`.
+- [x] Meta XR All `210.0.0`, Input System `1.20.0`, XR Management `4.7.0`, OpenXR `1.16.1`.
+- [x] Module Unity Video dans `Packages/manifest.json`.
+- [x] Menu et routeur configurés en code pour sept expériences.
+- [x] Outil Editor pour créer Experience06/07, mettre à jour le routeur et reconstruire sept cartes.
+- [x] Outil Editor pour configurer six lecteurs vidéo (Experience01 à Experience06).
+- [x] Outil Editor pour réparer/vérifier l'import audio.
+- [x] Outil Editor d'audit du projet.
+- [x] Outil Meta XR pour les huit scènes (MainMenu + sept expériences).
+- [x] Configuration Android conservant une seule `UnityPlayerGameActivity`.
 
-## 2. Validation locale confirmée
+**Important — scènes :** dans le dernier arbre GitHub audité, `MainMenu` et `Experience01` à `Experience05` sont les fichiers Scene enregistrés. Les fichiers `Experience06.unity` et `Experience07.unity` sont créés localement par l'outil Editor et ne sont pas encore présents dans cet arbre GitHub. Exécuter l'outil puis vérifier/committer les deux scènes.
 
-- [x] Synchronisation GitHub Desktop et compilation des scripts après les changements XR.
-- [x] Installation du Meta XR Camera Rig dans les six scènes via l'outil Editor.
-- [x] Ajout du OVR Comprehensive Interaction Rig dans chaque scène.
-- [x] Configuration du Ray Interaction sur le Canvas de chaque scène.
-- [x] Validation du mouvement de la tête dans Meta XR Simulator.
-- [x] Validation du pointeur/laser du contrôleur et du clic sur l'interface.
-- [x] Correction de la distance des Canvas : menu à 1.15 m et bouton de retour à 1.05 m.
-- [x] Test de navigation vers Experience01 et retour vers MainMenu.
+**Important — médias :** les fichiers vidéo sont ignorés par Git. Les six MP4 doivent exister localement dans `Assets/VRWorldTour/Media/360Videos` sur la machine qui ouvre le projet.
 
-## 3. Préparation Android / Meta Quest
+## 2. Résultats confirmés par l'utilisateur
 
-Audit des fichiers versionnés dans GitHub :
-- [x] Les six scènes sont activées dans EditorBuildSettings.asset.
-- [x] Le loader OpenXR est affecté à Android dans XR Plug-in Management.
-- [x] Oculus Touch Controller Profile est activé pour Android.
-- [x] Meta XR Feature et Meta XR Foveation sont activés dans les paramètres OpenXR Android.
-- [x] Architecture Android configurée en ARM64.
-- [x] Android Manifest contient une seule activité UnityPlayerGameActivity.
-- [x] Nom d'affichage préparé : VR WORLD TOUR.
-- [x] Android Build Support, Android SDK & NDK Tools et OpenJDK installés pour Unity 6000.3.24f1 (confirmé dans Unity Hub).
-- [x] Profil de plateforme Meta Quest sélectionné avec Switch Platform.
-- [x] Les six scènes apparaissent dans la Scene List du Build Profile.
-- [x] Le Project Setup Tool n'affiche plus le Required issue signalé précédemment.
-- [ ] Vérifier dans Meta Quest Player Settings que Scripting Backend = IL2CPP et Target Architecture = ARM64.
-- [ ] Confirmer le package identifier final avant toute publication (valeur actuelle encore générique : com.DefaultCompany.UnityProject).
-- [ ] Générer un APK de test signé avec la signature Debug.
-- [ ] Tester l'APK sur un casque Meta Quest.
+- [x] Unity Hub : Android Build Support, Android SDK & NDK Tools et OpenJDK installés pour `6000.3.24f1`.
+- [x] Profil de plateforme Meta Quest sélectionné localement avec Switch Platform.
+- [x] Le Meta XR Project Setup Tool n'affiche plus le Required issue signalé auparavant.
+- [x] Les cinq scènes d'origine ont été préparées et testées dans Meta XR Simulator.
+- [x] Les cinq vidéos initiales ont été importées dans Unity et chacune exposait une piste audio.
+- [x] Une première configuration des cinq lecteurs vidéo a réussi : 5/5 scènes, 0 erreur et 0 vidéo sans audio.
+- [x] La cause d'import WebM/VP9 a été contournée par conversion en MP4/H.264.
+- [x] Une correction a été faite dans le menu pour préserver le helper Meta XR `Surface` lors de la reconstruction des sept cartes.
 
-**Important :** les réglages ci-dessus sont vérifiés dans les fichiers du dépôt. La présence des modules Android dans Unity Hub, le profil actif, la compilation APK et le lancement sur casque doivent encore être confirmés localement.
+**À revalider :** après la reconstruction du menu, l'utilisateur a signalé qu'après un retour au menu, les cartes ne permettaient plus de réouvrir une expérience. La correction de préservation du `Surface` est dans GitHub mais doit être synchronisée puis testée. Ne pas considérer le cycle Back → nouvelle expérience comme validé avant ce retest.
 
-## 4. Tests restants avant le premier Build
+**Audio Granny :** Granny VR a été ajouté après le premier contrôle des cinq pistes audio. Il faut relancer l'outil de réparation audio et vérifier que le sixième VideoClip possède bien sa piste importée.
 
-- [x] Tester Experience01 et son bouton retour dans Meta XR Simulator.
-- [x] Tester Experience02 et son bouton retour dans Meta XR Simulator.
-- [x] Tester Experience03 et son bouton retour dans Meta XR Simulator.
-- [x] Tester Experience04 et son bouton retour dans Meta XR Simulator.
-- [x] Tester Experience05 et son bouton retour dans Meta XR Simulator.
-- [x] Vérifier la navigation globale et le pointeur dans Meta XR Simulator.
-- [x] La navigation entre les cinq scènes et le retour au menu sont confirmés dans Meta XR Simulator.
-- [ ] Vérifier la Console : aucune nouvelle erreur rouge pendant les changements de scène.
-- [ ] Générer un APK Android de test.
+## 3. Vérification statique Android / Meta Quest
 
-**Important :** les tests de navigation et d'interaction confirmés ci-dessus ont été rapportés par l'utilisateur dans Unity/Meta XR Simulator. Le Build Android et la validation sur le casque cible restent à effectuer.
+Audit des fichiers versionnés :
 
-## 5. À terminer après validation
+- [x] Loader OpenXR assigné à Android dans XR Plug-in Management.
+- [x] Oculus Touch Controller Profile activé pour Android.
+- [x] Meta XR Feature et Meta XR Foveation activés dans les paramètres OpenXR Android.
+- [x] Architecture Android ARM64.
+- [x] Manifest Android avec une seule activité `UnityPlayerGameActivity` et la catégorie VR Meta.
+- [x] Nom d'affichage : `VR WORLD TOUR`.
+- [x] Android Minimum SDK version enregistrée : 32.
+- [x] Identifiant Android actuellement : `com.DefaultCompany.VRWORLDTOUR`.
 
-### Interface et VR
-- [x] Corriger les positions des Canvas existants : menu à 1.15 m, bouton retour à 1.05 m.
-- [x] Vérifier le réglage ISDK pointer offset et la persistance du rayon après changement de scène (confirmé par l'utilisateur).
-- [ ] Vérifier XR Rig / suivi de tête et OpenXR sur Android/Quest.
-- [ ] Vérifier l'interaction des contrôleurs et des mains sur le casque cible.
+À vérifier localement avant le premier APK :
 
-### Contenu
-- [ ] Choisir le contenu des cinq expériences.
-- [ ] Importer les vidéos ou assets 3D nécessaires.
-- [ ] Configurer le contrôleur vidéo 360° uniquement pour les scènes vidéo.
-- [ ] Intégrer les scènes 3D interactives si elles sont choisies.
+- [ ] IL2CPP dans le profil Meta Quest actif.
+- [ ] ARM64 uniquement dans le profil Meta Quest actif.
+- [ ] Les huit scènes dans le Scene List du Build Profile Meta Quest.
+- [ ] Package identifier final choisi avant toute distribution ; `com.DefaultCompany.VRWORLDTOUR` reste un identifiant de test sous DefaultCompany.
+- [ ] Générer un APK Debug de test.
+- [ ] Installer et tester l'APK sur un casque Meta Quest.
 
-### Livraison
-- [ ] Tester un Build Android.
-- [ ] Vérifier les cinq expériences sur l'appareil cible.
-- [ ] Préparer la démonstration finale.
+Le Target API du projet est réglé sur Auto dans les paramètres versionnés. Ne pas changer ce réglage pour un test local sans vérifier d'abord le Build Profile et les exigences de la destination.
 
-Aucun lieu ou type de contenu n'est imposé aux cinq expériences.
+## 4. Problèmes fonctionnels connus
+
+### Experience03 — It
+
+- La source identifiée précédemment fait `3840 × 1080` (ratio 3.556:1).
+- Ce n'est pas le ratio habituel 2:1 d'une vidéo mono Equirectangular 360°.
+- Le code conserve maintenant le ratio source au lieu de l'étirer artificiellement.
+- [ ] Identifier sa projection exacte (180/360, mono/stéréo, SBS/OU ou autre) puis régler le matériau en conséquence.
+
+### Experience04 — BBC Spacewalk
+
+- La source identifiée précédemment fait `3840 × 1920` (ratio 2:1).
+- Cette dimension est compatible avec le format mono Equirectangular habituel, mais le ratio seul ne prouve pas la projection réelle.
+- [ ] Vérifier l'image panoramique et son orientation dans Simulator puis sur Quest.
+
+### Luminosité
+
+- [x] L'outil règle l'exposition Skybox sur `0.5` pour réduire la luminosité excessive.
+- [ ] Confirmer visuellement le rendu sur chaque vidéo après synchronisation et reconfiguration.
+
+## 5. Outils Editor
+
+Dans le menu supérieur **VR World Tour** :
+
+1. `Create Experience06-07 and Update Seven-Experience Menu`
+2. `Repair Audio Import for All 360 Videos`
+3. `Configure 360 Video Players in 6 Populated Scenes`
+4. `Audit Seven-Experience Project`
+5. `Install Meta XR Camera Rig + UI in All 8 Scenes` — seulement si l'audit indique qu'un rig/Canvas manque.
+
+Ordre conseillé : créer 06/07 → réparer l'audio → configurer les six lecteurs → lancer l'audit → ajouter les scènes manquantes au Scene List Meta Quest → tester les transitions.
+
+## 6. Livraison restante
+
+- [ ] Corriger les projections d'Experience03 et Experience04.
+- [ ] Retester le clic menu après le retour depuis une scène.
+- [ ] Valider les six vidéos et leur audio dans Meta XR Simulator.
+- [ ] Vérifier les huit scènes dans le profil Meta Quest.
+- [ ] Construire un APK.
+- [ ] Tester le casque physique.

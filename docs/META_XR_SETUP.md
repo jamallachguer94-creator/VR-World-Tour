@@ -1,83 +1,83 @@
 # Meta XR setup — VR World Tour
 
-This guide completes head tracking and controller-ray interaction using the Meta XR packages recorded in Packages/manifest.json:
+Ce guide couvre le rig, les Canvas World Space et les interactions ray avec Meta XR All 210.0.0 et OpenXR 1.16.1.
 
-- Meta XR All 210.0.0
-- Meta XR Core SDK 210.0.0
-- Meta XR Interaction SDK 210.0.0
-- Meta XR Interaction SDK OVR 210.0.0
-- OpenXR 1.16.1
+## 1. Créer les scènes 06/07 d'abord
 
-## 1. Install the Meta camera rig and save the UI canvases
+Si Experience06/07 n'existent pas encore, lancer :
 
-1. Open the Unity project and wait until package import and script compilation finish.
-2. In the Unity top menu, open **VR World Tour**.
-3. Click **Install Meta XR Camera Rig + UI in All 6 Scenes**.
-4. Wait for the confirmation dialog. The tool locates the OVRCameraRig prefab in the installed Meta XR Core SDK, then updates MainMenu and Experience01 through Experience05.
-5. The tool removes each old standalone Main Camera, adds the Meta OVRCameraRig if it is not already present, attaches the menu/return script to the CenterEyeAnchor camera, and saves a World Space Canvas into each scene.
+**VR World Tour > Create Experience06-07 and Update Seven-Experience Menu**
 
-If Unity reports that the OVRCameraRig prefab was not found, do not delete anything manually. Let Meta XR All finish importing, then run the menu command again.
+L'outil copie la scène locale configurée Experience05 afin de préserver le rig Meta XR, le bouton retour et les éléments de ray interaction. Experience07 devient un placeholder sans lecteur vidéo.
 
-## 2. Add the Comprehensive Interaction Rig in each scene
+## 2. Installer le rig Meta XR dans les huit scènes
 
-Use Meta's official Quick Action because it resolves the rig's camera references and required components.
+La liste comprend MainMenu et Experience01 à Experience07.
 
-For each of the six scenes:
+1. Attendre la fin de la compilation Unity.
+2. Ouvrir le menu supérieur **VR World Tour**.
+3. Sélectionner **Install Meta XR Camera Rig + UI in All 8 Scenes**.
+4. Vérifier le rapport de fin.
 
-1. Open the scene.
-2. In the top menu, select **GameObject > Interaction SDK > Add OVR Comprehensive Interaction Rig**. You can also right-click in the Hierarchy and choose the same action under **Interaction SDK**.
-3. The wizard should find the existing OVRCameraRig. If it does not, use **Fix All** to assign/create the Camera Rig dependency.
-4. Keep **Generate As Editable Copy** enabled, then click **Create**.
-5. Confirm that **OVRComprehensiveInteractionRig** appears as a child of **OVRCameraRig**.
-6. Save the scene.
+Cet outil est principalement un outil de réparation. Les scènes 06/07 copiées depuis Experience05 devraient déjà contenir le rig et le Canvas retour. Ne pas ajouter de deuxième rig si `OVRCameraRig` est déjà présent.
 
-Repeat in MainMenu, Experience01, Experience02, Experience03, Experience04, and Experience05. Do not create a second OVRCameraRig if one already exists.
+## 3. Ajouter le Comprehensive Interaction Rig si nécessaire
 
-## 3. Enable controller-ray interaction on each Canvas
+Pour chaque scène qui n'en possède pas déjà un :
 
-For each of the six scenes:
+1. Ouvrir la scène.
+2. Sélectionner **GameObject > Interaction SDK > Add OVR Comprehensive Interaction Rig**.
+3. Laisser le wizard résoudre les références.
+4. Confirmer que `OVRComprehensiveInteractionRig` est enfant de `OVRCameraRig`.
+5. Sauvegarder.
 
-1. In MainMenu, expand **OVRCameraRig > TrackingSpace > CenterEyeAnchor** in the Hierarchy.
-2. Select the Canvas named **WorldTour_MainMenuCanvas**.
-3. Right-click the Canvas and choose **Interaction SDK > Add Ray Interaction to Canvas**.
-4. If the wizard reports a missing **PointableCanvasModule**, select **Fix** or **Fix All**.
-5. Under **Add Required Interactors**, include **Controllers**. Select **Create** and save the scene.
-6. In Experience01 through Experience05, repeat on the Canvas named **Experience_ReturnCanvas**.
+Ne pas ajouter un deuxième rig à une scène déjà configurée.
 
-The wizard adds and wires the required UI components. Do not manually add a second PointableCanvasModule or a second UI input module if the wizard has already created them.
+## 4. Vérifier le Ray Interaction de chaque Canvas
 
-## 4. Test with Meta XR Simulator
+Dans MainMenu, le Canvas est `WorldTour_MainMenuCanvas`. Dans les expériences, il est `Experience_ReturnCanvas`.
 
-1. Launch the standalone Meta XR Simulator from Unity.
-2. In its Inputs panel, choose **Controller** for the hand you want to test.
-3. Expand **Keyboard and mouse** and enable **Point & click**. The simulated controller ray then follows the mouse cursor.
-4. Use the Input bindings panel if you need to check which mouse/keyboard action activates the controller.
-5. Start Play Mode. Point the ray at a menu card and activate the configured click/trigger input.
-6. The selected card should open its matching experience. In that scene, point at **BACK TO MAIN MENU** and activate it to return.
+Pour tout Canvas qui n'a pas encore son helper Meta :
 
-For head movement in the Simulator, use the keyboard-and-mouse controls shown by its Input bindings panel. The current default profile uses W A S D to move, right-mouse drag to look around, and arrow keys to rotate.
+1. Sélectionner le Canvas dans la Hierarchy.
+2. Choisir **Interaction SDK > Add Ray Interaction to Canvas**.
+3. Si le wizard demande de corriger les dépendances, utiliser **Fix** ou **Fix All**.
+4. Inclure Controllers, puis créer les composants.
+5. Sauvegarder.
 
-Final tracking and controller behavior must still be verified on the target Meta Quest device.
+L'objet enfant nommé `Surface` doit rester sous le Canvas. Le contrôleur du menu préserve ce helper lorsqu'il reconstruit les sept cartes ; ne pas le supprimer manuellement.
 
-## 5. Layout values
+Ne pas créer un deuxième `PointableCanvasModule`, `GraphicRaycaster` ou UI input module si le wizard les a déjà installés.
 
-- Main menu: 1.15 m in front of CenterEyeAnchor, with a larger 0.00085 world scale.
-- Return button: 1.05 m in front of CenterEyeAnchor, with a 0.001 world scale.
-- These poses are reapplied at runtime and by the editor helper, even when the Canvas already exists in the saved scene.
-- Both canvases are saved into the scenes, so the Interaction SDK Quick Actions can add persistent interaction components.
+## 5. Tester le cycle complet
 
-The setup tool does not edit AndroidManifest.xml, the Android application entry mode, or the OpenXR loader settings.
+Dans Meta XR Simulator :
 
+1. Lancer Play Mode.
+2. Pointer une carte du menu et cliquer.
+3. Dans l'expérience, sélectionner **BACK TO MAIN MENU**.
+4. Réouvrir une expérience sans arrêter Play Mode.
+5. Répéter le cycle pour plusieurs scènes.
 
-## 6. Troubleshooting: controller moves but ray is missing
+Le retour puis la réouverture doivent tous deux fonctionner. La validation sur le simulateur ne remplace pas le test sur casque.
 
-If the simulated controller follows the mouse but no laser/ray is visible after entering an experience scene:
+## 6. Valeurs de placement
 
-1. Confirm Point & click remains enabled.
-2. Confirm Action input and the matching Left/Right input refer to the same controller.
-3. Enable ISDK pointer offset.
-4. In the active experience scene, expand OVRCameraRig and confirm OVRComprehensiveInteractionRig is a child of it.
-5. Select the scene's EventSystem. Confirm there is one PointableCanvasModule. Meta documents that it should be the highest-priority (first) input module or have exclusive mode enabled.
-6. Select Experience_ReturnCanvas and confirm the Ray Interaction Quick Action components are present.
+- Menu : 1.15 m devant CenterEyeAnchor, scale 0.00085.
+- Bouton retour : 1.05 m devant CenterEyeAnchor, scale 0.001.
+- Le Canvas reste en World Space.
+- Conserver le réglage ISDK pointer offset testé précédemment.
 
-Do not add duplicate rigs, PointableCanvasModules, or UI input modules while diagnosing. If the ray is still missing, capture the active experience scene's Hierarchy and the EventSystem Inspector.
+## 7. Diagnostic
+
+Si le pointeur se déplace mais ne clique pas :
+
+1. Confirmer que Point & click est activé dans Meta XR Simulator.
+2. Vérifier Controllers pour le même côté que le pointeur.
+3. Vérifier qu'un seul PointableCanvasModule actif existe.
+4. Confirmer la présence de `Surface` sous le Canvas.
+5. Ne pas recréer de rig ni de module sans avoir identifié ce qui manque.
+
+L'outil **VR World Tour > Audit Seven-Experience Project** vérifie automatiquement les huit scènes, les Canvas Surface, le module Pointable, les boutons et le routage des scènes.
+
+Le Build Android doit toujours être testé sur le casque Meta Quest cible.

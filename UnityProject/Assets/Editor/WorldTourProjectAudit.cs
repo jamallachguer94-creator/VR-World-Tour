@@ -1,0 +1,577 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnityEngine.Video;
+
+/// <summary>
+/// Read-only project audit for the seven-slot VR World Tour project.
+/// It checks scene files, Build Settings, menu wiring, Meta XR ray surfaces,
+/// video/audio assignments, and the Experience07 placeholder.
+/// It does not modify scenes or project settings.
+/// </summary>
+public static class WorldTourProjectAudit
+{
+    private const string SceneFolder = "Assets/Scenes";
+    private const string VideoFolder = "Assets/VRWorldTour/Media/360Videos";
+
+    private static readonly string[] ExperienceNames =
+    {
+        "Experience01", "Experience02", "Experience03", "Experience04",
+        "Experience05", "Experience06", "Experience07"
+    };
+
+    private static readonly string[] PopulatedVideoExperiences =
+    {
+        "Experience01", "Experience02", "Experience03",
+        "Experience04", "Experience05", "Experience06"
+    };
+
+    [MenuItem("VR World Tour/Audit Seven-Experience Project")]
+    public static void RunAudit()
+    {
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+        {
+            return;
+        }
+
+        string originalScenePath = SceneManager.GetActiveScene().path;
+        List<string> errors = new List<string>();
+        List<string> warnings = new List<string>();
+        List<string> passed = new List<string>();
+
+        try
+        {
+            AuditBuildSettings(errors, warnings, passed);
+            AuditVideoFolder(warnings, passed);
+
+            AuditScene("MainMenu", isMainMenu: true, isPlaceholder: false,
+                errors, warnings, passed);
+
+            foreach (string experienceName in ExperienceNames)
+            {
+                bool isPlaceholder = experienceName == "Experience07";
+                bool hasVideo = PopulatedVideoExperiences.Contains(experienceName);
+
+                AuditScene(experienceName, isMainMenu: false, isPlaceholder,
+                    errors, warnings, passed, hasVideo);
+            }
+        }
+        finally
+        {
+            if (!string.IsNullOrEmpty(originalScenePath) && File.Exists(originalScenePath))
+            {
+                EditorSceneManager.OpenScene(originalScenePath, OpenSceneMode.Single);
+            }
+        }
+
+        string summary =
+            "VR WORLD TOUR — PROJECT AUDIT\n" +
+            "Passed checks: " + passed.Count + "\n" +
+            "Errors: " + errors.Count + "\n" +
+            "Warnings: " + warnings.Count + "\n\n";
+
+        if (errors.Count > 0)
+        {
+            summary += "ERRORS\n- " + string.Join("\n- ", errors) + "\n\n";
+        }
+
+        if (warnings.Count > 0)
+        {
+            summary += "WARNINGS\n- " + string.Join("\n- ", warnings) + "\n\n";
+        }
+
+        if (errors.Count == 0 && warnings.Count == 0)
+        {
+            summary += "All checked project items passed.";
+        }
+        else
+        {
+            summary += "Review the Console for the full report. This audit did not change any files.";
+        }
+
+        Debug.Log(summary);
+
+        EditorUtility.DisplayDialog(
+            "VR World Tour — Project Audit",
+            "Passed: " + passed.Count + "\n" +
+            "Errors: " + errors.Count + "\n" +
+            "Warnings: " + warnings.Count + "\n\n" +
+            (errors.Count == 0
+                ? "No blocking issues were found by the local audit."
+                : "Blocking issues were found. Open Console to read the exact items."),
+            "OK");
+    }
+
+    private static void AuditBuildSettings(
+        List<string> errors,
+        List<string> warnings,
+        List<string> passed)
+    {
+        string[] requiredPaths = new string[ExperienceNames.Length + 1];
+        requiredPaths[0] = SceneFolder + "/MainMenu.unity";
+
+        for (int i = 0; i < ExperienceNames.Length; i++)
+        {
+            requiredPaths[i + 1] = SceneFolder + "/" + ExperienceNames[i] + ".unity";
+        }
+
+        foreach (string path in requiredPaths)
+        {
+            if (!File.Exists(path))
+            {
+                errors.Add("Missing scene file: " + path);
+                continue;
+            }
+
+            EditorBuildSettingsScene entry = EditorBuildSettings.scenes
+                .FirstOrDefault(scene => scene.path == path);
+
+            if (entry == null)
+            {
+                errors.Add("Scene is missing from Editor Build Settings: " + path);
+            }
+            else if (!entry.enabled)
+            {
+                errors.Add("Scene is disabled in Editor Build Settings: " + path);
+            }
+            else
+            {
+                passed.Add("Build Settings includes " + path);
+            }
+        }
+
+        warnings.Add(
+            "Unity 6 Meta Quest Build Profile has its own Scene List. Confirm that MainMenu and " +
+            "Experience01–Experience07 are also present in File > Build Profiles > Meta Quest.");
+    }
+
+    private static void AuditVideoFolder(List<string> warnings, List<string> passed)
+    {
+        if (!AssetDatabase.IsValidFolder(VideoFolder))
+        {
+            warnings.Add("360 video folder is missing: " + VideoFolder);
+            return;
+        }
+
+        string[] videoGuids = AssetDatabase.FindAssets("t:VideoClip", new[] { VideoFolder });
+        if (videoGuids.Length < PopulatedVideoExperiences.Length)
+        {
+            warnings.Add(
+                "Found " + videoGuids.Length + " imported VideoClip assets; " +
+                PopulatedVideoExperiences.Length + " populated scenes are expected.");
+        }
+        else
+        {
+            passed.Add("Found " + videoGuids.Length + " imported VideoClip assets in the local media folder.");
+        }
+    }
+
+    private static void AuditScene(
+        string sceneName,
+        bool isMainMenu,
+        bool isPlaceholder,
+        List<string> errors,
+        List<string> warnings,
+        List<string> passed,
+        bool expectsVideo = false)
+    {
+        string scenePath = SceneFolder + "/" + sceneName + ".unity";
+        if (!File.Exists(scenePath))
+        {
+            errors.Add(sceneName + " scene does not exist. Run the seven-experience scene setup tool first.");
+            return;
+        }
+
+        Scene scene;
+        try
+        {
+            scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+        }
+        catch (Exception exception)
+        {
+            errors.Add("Could not open " + sceneName + ": " + exception.Message);
+            return;
+        }
+
+        Transform cameraRig = FindTransform(scene, "OVRCameraRig");
+        if (cameraRig == null)
+        {
+            errors.Add(sceneName + " is missing OVRCameraRig.");
+        }
+        else
+        {
+            passed.Add(sceneName + " has OVRCameraRig.");
+        }
+
+        Camera centerEye = FindAll<Camera>(scene).FirstOrDefault(camera =>
+            camera.gameObject.name == "CenterEyeAnchor" || camera.CompareTag("MainCamera"));
+
+        if (centerEye == null)
+        {
+            errors.Add(sceneName + " has no CenterEyeAnchor/MainCamera.");
+        }
+
+        if (isMainMenu)
+        {
+            AuditMainMenu(scene, errors, warnings, passed);
+        }
+        else
+        {
+            AuditExperienceUI(scene, sceneName, errors, warnings, passed);
+        }
+
+        AuditEventSystem(scene, sceneName, warnings, passed);
+        AuditAudioListeners(scene, sceneName, warnings, passed);
+
+        VideoPlayer[] players = FindAll<VideoPlayer>(scene);
+        Video360ExperienceController[] controllers =
+            FindAll<Video360ExperienceController>(scene);
+
+        if (expectsVideo)
+        {
+            AuditVideoScene(sceneName, players, controllers, errors, warnings, passed);
+        }
+        else if (isPlaceholder)
+        {
+            if (players.Length > 0 || controllers.Length > 0)
+            {
+                errors.Add("Experience07 is reserved as a Coming Soon placeholder and should not contain a video player.");
+            }
+            else
+            {
+                passed.Add("Experience07 is a video-free placeholder.");
+            }
+        }
+        else if (players.Length > 0 || controllers.Length > 0)
+        {
+            warnings.Add(sceneName + " has video components even though no video was expected by this audit.");
+        }
+    }
+
+    private static void AuditMainMenu(
+        Scene scene,
+        List<string> errors,
+        List<string> warnings,
+        List<string> passed)
+    {
+        MainMenuUIController menuController = FindAll<MainMenuUIController>(scene).FirstOrDefault();
+        if (menuController == null)
+        {
+            errors.Add("MainMenu is missing MainMenuUIController.");
+        }
+        else
+        {
+            passed.Add("MainMenu has MainMenuUIController.");
+        }
+
+        Transform canvasTransform = FindTransform(scene, "WorldTour_MainMenuCanvas");
+        if (canvasTransform == null)
+        {
+            errors.Add("MainMenu is missing WorldTour_MainMenuCanvas.");
+            return;
+        }
+
+        Button[] buttons = canvasTransform.GetComponentsInChildren<Button>(true);
+        for (int i = 1; i <= 7; i++)
+        {
+            string expectedName = "ExperienceButton_" + i.ToString("00");
+            if (!buttons.Any(button => button.name == expectedName))
+            {
+                errors.Add("MainMenu is missing " + expectedName + ".");
+            }
+        }
+
+        if (buttons.Length < 7)
+        {
+            errors.Add("MainMenu has only " + buttons.Length + " buttons; seven are required.");
+        }
+        else
+        {
+            passed.Add("MainMenu has seven experience buttons.");
+        }
+
+        bool hasSurface = canvasTransform.GetComponentsInChildren<Transform>(true)
+            .Any(transform => transform.name == "Surface");
+        if (!hasSurface)
+        {
+            errors.Add("MainMenu Canvas is missing the Meta XR Surface helper. Re-run Add Ray Interaction to Canvas.");
+        }
+        else
+        {
+            passed.Add("MainMenu Canvas retains its Meta XR Surface helper.");
+        }
+
+        ExperienceSceneRouter router = FindAll<ExperienceSceneRouter>(scene).FirstOrDefault();
+        if (router == null)
+        {
+            errors.Add("MainMenu is missing ExperienceSceneRouter.");
+        }
+        else
+        {
+            SerializedObject serializedRouter = new SerializedObject(router);
+            SerializedProperty names = serializedRouter.FindProperty("experienceSceneNames");
+
+            if (names == null || names.arraySize != 7)
+            {
+                errors.Add("MainMenu router must contain exactly seven experience scene names.");
+            }
+            else
+            {
+                for (int i = 0; i < ExperienceNames.Length; i++)
+                {
+                    string configuredName = names.GetArrayElementAtIndex(i).stringValue;
+                    if (configuredName != ExperienceNames[i])
+                    {
+                        errors.Add("MainMenu router index " + i + " should be " + ExperienceNames[i] +
+                                   " but is " + configuredName + ".");
+                    }
+                }
+
+                passed.Add("MainMenu router contains the seven correct scene names.");
+            }
+        }
+    }
+
+    private static void AuditExperienceUI(
+        Scene scene,
+        string sceneName,
+        List<string> errors,
+        List<string> warnings,
+        List<string> passed)
+    {
+        ExperienceSceneReturnUI returnUI = FindAll<ExperienceSceneReturnUI>(scene).FirstOrDefault();
+        if (returnUI == null)
+        {
+            errors.Add(sceneName + " is missing ExperienceSceneReturnUI.");
+        }
+        else
+        {
+            passed.Add(sceneName + " has its return-button controller.");
+        }
+
+        Transform canvasTransform = FindTransform(scene, "Experience_ReturnCanvas");
+        if (canvasTransform == null)
+        {
+            errors.Add(sceneName + " is missing Experience_ReturnCanvas.");
+            return;
+        }
+
+        if (!canvasTransform.GetComponentsInChildren<Button>(true).Any())
+        {
+            errors.Add(sceneName + " return Canvas has no Button.");
+        }
+        else
+        {
+            passed.Add(sceneName + " return Canvas contains a Button.");
+        }
+
+        bool hasSurface = canvasTransform.GetComponentsInChildren<Transform>(true)
+            .Any(transform => transform.name == "Surface");
+        if (!hasSurface)
+        {
+            errors.Add(sceneName + " return Canvas is missing the Meta XR Surface helper.");
+        }
+        else
+        {
+            passed.Add(sceneName + " return Canvas has its Meta XR Surface helper.");
+        }
+    }
+
+    private static void AuditEventSystem(
+        Scene scene,
+        string sceneName,
+        List<string> warnings,
+        List<string> passed)
+    {
+        MonoBehaviour[] behaviours = scene.GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<MonoBehaviour>(true))
+            .Where(component => component != null)
+            .ToArray();
+
+        bool hasPointableCanvasModule = behaviours.Any(component =>
+            component.GetType().Name == "PointableCanvasModule");
+
+        if (!hasPointableCanvasModule)
+        {
+            warnings.Add(sceneName + " has no PointableCanvasModule. Check Meta Ray Canvas setup.");
+        }
+        else
+        {
+            passed.Add(sceneName + " has PointableCanvasModule.");
+        }
+    }
+
+    private static void AuditAudioListeners(
+        Scene scene,
+        string sceneName,
+        List<string> warnings,
+        List<string> passed)
+    {
+        AudioListener[] listeners = FindAll<AudioListener>(scene)
+            .Where(listener => listener.enabled && listener.gameObject.activeInHierarchy)
+            .ToArray();
+
+        if (listeners.Length == 0)
+        {
+            warnings.Add(sceneName + " has no active AudioListener.");
+        }
+        else if (listeners.Length > 1)
+        {
+            warnings.Add(sceneName + " has " + listeners.Length +
+                         " active AudioListeners. Keep one listener on the VR center-eye camera.");
+        }
+        else
+        {
+            passed.Add(sceneName + " has exactly one active AudioListener.");
+        }
+    }
+
+    private static void AuditVideoScene(
+        string sceneName,
+        VideoPlayer[] players,
+        Video360ExperienceController[] controllers,
+        List<string> errors,
+        List<string> warnings,
+        List<string> passed)
+    {
+        if (players.Length != 1)
+        {
+            errors.Add(sceneName + " must contain exactly one VideoPlayer; found " + players.Length + ".");
+            return;
+        }
+
+        if (controllers.Length != 1)
+        {
+            errors.Add(sceneName + " must contain exactly one Video360ExperienceController; found " +
+                       controllers.Length + ".");
+        }
+
+        VideoPlayer player = players[0];
+        if (player.clip == null)
+        {
+            errors.Add(sceneName + " VideoPlayer has no VideoClip assigned.");
+        }
+        else
+        {
+            if (player.clip.audioTrackCount == 0)
+            {
+                errors.Add(sceneName + " VideoClip has no imported audio track.");
+            }
+            else
+            {
+                passed.Add(sceneName + " video has " + player.clip.audioTrackCount + " imported audio track(s).");
+            }
+
+            if (player.clip.height > 0)
+            {
+                float aspect = (float)player.clip.width / player.clip.height;
+                if (Mathf.Abs(aspect - 2f) > 0.03f)
+                {
+                    warnings.Add(
+                        sceneName + " source aspect ratio is " + aspect.ToString("0.###") +
+                        ". A 2:1 ratio is typical for mono 360 equirectangular media; " +
+                        "do not force-resize the clip without identifying its projection.");
+                }
+            }
+        }
+
+        if (player.renderMode != VideoRenderMode.RenderTexture || player.targetTexture == null)
+        {
+            errors.Add(sceneName + " VideoPlayer is not assigned to a RenderTexture.");
+        }
+        else
+        {
+            passed.Add(sceneName + " VideoPlayer renders to a RenderTexture.");
+        }
+
+        if (player.audioOutputMode != VideoAudioOutputMode.AudioSource ||
+            player.controlledAudioTrackCount == 0 ||
+            player.GetComponent<AudioSource>() == null)
+        {
+            errors.Add(sceneName + " audio is not fully routed through its AudioSource.");
+        }
+        else
+        {
+            AudioSource source = player.GetComponent<AudioSource>();
+            if (source.spatialBlend > 0.01f)
+            {
+                warnings.Add(sceneName + " AudioSource is not 2D. Check the intended spatial audio setup.");
+            }
+            else
+            {
+                passed.Add(sceneName + " audio is routed to a 2D AudioSource.");
+            }
+        }
+
+        if (controllers.Length == 1)
+        {
+            SerializedObject serializedController = new SerializedObject(controllers[0]);
+            SerializedProperty materialProperty =
+                serializedController.FindProperty("panoramicSkyboxMaterial");
+            SerializedProperty textureProperty =
+                serializedController.FindProperty("videoTexture");
+            SerializedProperty clipProperty =
+                serializedController.FindProperty("videoClip");
+
+            Material material = materialProperty != null
+                ? materialProperty.objectReferenceValue as Material
+                : null;
+            RenderTexture texture = textureProperty != null
+                ? textureProperty.objectReferenceValue as RenderTexture
+                : null;
+            VideoClip assignedClip = clipProperty != null
+                ? clipProperty.objectReferenceValue as VideoClip
+                : null;
+
+            if (material == null || material.shader == null ||
+                material.shader.name != "Skybox/Panoramic")
+            {
+                errors.Add(sceneName + " has no valid Skybox/Panoramic material.");
+            }
+            else
+            {
+                passed.Add(sceneName + " has a Skybox/Panoramic material.");
+                if (Mathf.Abs(material.GetFloat("_Exposure") - 0.5f) > 0.01f)
+                {
+                    warnings.Add(sceneName + " skybox exposure is not set to the current 0.5 target.");
+                }
+            }
+
+            if (texture == null || texture.width <= 0 || texture.height <= 0)
+            {
+                errors.Add(sceneName + " controller has no valid RenderTexture.");
+            }
+            else
+            {
+                passed.Add(sceneName + " controller has a valid RenderTexture.");
+            }
+
+            if (assignedClip == null || assignedClip != player.clip)
+            {
+                errors.Add(sceneName + " controller VideoClip does not match the VideoPlayer clip.");
+            }
+        }
+    }
+
+    private static Transform FindTransform(Scene scene, string objectName)
+    {
+        return scene.GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+            .FirstOrDefault(transform => transform.name == objectName);
+    }
+
+    private static T[] FindAll<T>(Scene scene) where T : Component
+    {
+        return scene.GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<T>(true))
+            .Where(component => component != null)
+            .ToArray();
+    }
+}

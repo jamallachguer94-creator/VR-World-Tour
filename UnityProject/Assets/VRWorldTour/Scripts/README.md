@@ -1,15 +1,26 @@
-# Scripts
+# Scripts VR World Tour
 
 ## ExperienceSceneRouter.cs
 
-Gère les transitions entre le menu et les cinq scènes d'expérience. Dans l'Inspector, renseigner les noms exacts des scènes puis relier les boutons :
-- `OpenExperience01` à `OpenExperience05` pour les cinq expériences ;
-- `ReturnToMainMenu` pour revenir au menu.
+Route entre `MainMenu` et les sept scènes `Experience01` à `Experience07`. Le routeur est persistant pendant les transitions. Les noms des sept scènes doivent correspondre au Scene List du Build Profile actif.
 
-Toutes les scènes doivent être présentes dans le Build Profile actif. Le routeur affiche une erreur claire si une scène n'y figure pas.
+## MainMenuUIController.cs
+
+Construit les sept cartes d'expérience dans un Canvas World Space. Lors de la reconstruction du menu dans l'éditeur, le helper `Surface` ajouté par Meta XR est conservé afin de ne pas casser le pointeur du contrôleur.
+
+## ExperienceSceneReturnUI.cs
+
+Construit et câble le bouton **BACK TO MAIN MENU** dans chaque scène d'expérience.
 
 ## Video360ExperienceController.cs
 
-Contrôleur optionnel pour une scène qui utilise une vidéo 360°. Il fonctionne avec les composants intégrés `VideoPlayer`, `VideoClip`, `RenderTexture` et un matériau panoramique configuré avec le shader `Skybox/Panoramic`. Les boutons peuvent appeler ses méthodes publiques `Play`, `Pause`, `TogglePlayback` et `StopPlayback`.
+Lecteur vidéo 360° reposant sur Unity `VideoPlayer`, `VideoClip`, `RenderTexture`, `AudioSource` et un matériau `Skybox/Panoramic`. Le son est routé vers un AudioSource 2D pour conserver l'ambiance stéréo sans le placer à un point fixe de la scène.
 
-Ne pas ajouter ce contrôleur aux scènes 3D qui n'utilisent pas de vidéo.
+## Outils Editor associés
+
+- `WorldTourSevenExperienceSetup.cs` : crée Experience06/07 et reconstruit le menu.
+- `WorldTour360VideoSceneSetup.cs` : configure les six scènes vidéo renseignées.
+- `WorldTourVideoAudioSetup.cs` : vérifie l'import des pistes audio.
+- `WorldTourProjectAudit.cs` : contrôle les scènes, les interactions Meta, les références vidéo/audio et les Build Settings.
+
+Ne pas ajouter de VideoPlayer aux expériences qui ne sont pas prévues pour une vidéo.

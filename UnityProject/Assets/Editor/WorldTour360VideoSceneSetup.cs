@@ -57,7 +57,7 @@ public static class WorldTour360VideoSceneSetup
             EditorUtility.DisplayDialog(
                 "360 video folder not found",
                 "Unity could not find " + VideoFolder + ".\n\n" +
-                "Make sure all five converted MP4 files are inside this folder.",
+                "Make sure the six mapped MP4 files are inside this folder.",
                 "OK");
             return;
         }

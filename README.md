@@ -1,61 +1,64 @@
 # VR World Tour
 
-Projet Unity d'expérience VR composé d'un menu d'accueil et de **cinq scènes d'expérience personnalisables**.
+Projet Unity VR destiné à Meta Quest, avec un menu d'accueil et **sept emplacements d'expérience**.
 
-## Organisation
+## Organisation actuelle
 
-- `MainMenu` : menu d'accueil.
-- `Experience01` à `Experience05` : cinq emplacements indépendants. Le contenu de chaque scène sera choisi plus tard.
+- `MainMenu` : menu d'accueil à sept cartes.
+- `Experience01` à `Experience06` : six expériences vidéo 360°.
+- `Experience07` : emplacement `Coming Soon`, sans vidéo assignée pour l'instant.
 
-Chaque emplacement pourra accueillir, selon le choix final, une vidéo 360° ou un environnement 3D interactif. Aucun lieu, aucune vidéo et aucun scénario ne sont imposés à ce stade.
+Répartition prévue des six vidéos actuellement raccordées :
 
-## Environnement du projet
+| Scène | Contenu |
+|---|---|
+| `Experience01` | NASA — Astronaut Training / Space Walk |
+| `Experience02` | Luzern–Interlaken Express — Switzerland |
+| `Experience03` | It — 360° (projection à vérifier) |
+| `Experience04` | BBC — Spacewalk (projection à vérifier) |
+| `Experience05` | SpongeBob — Krusty Krab |
+| `Experience06` | Granny VR |
+| `Experience07` | Coming Soon |
+
+Le menu et le routeur prennent en charge sept expériences. Les outils Editor créent les scènes 06/07 à partir de la scène 05, mettent à jour le menu et ajoutent les entrées aux Build Settings. Les deux scènes doivent ensuite être vérifiées dans le Scene List du profil Meta Quest.
+
+## Environnement
 
 - Unity Editor : **6000.3.24f1**.
-- Cible prévue : Meta Quest / Android.
-- Base XR : OpenXR.
-- Packages : Meta XR All 210.0.0, Input System 1.20.0, XR Management 4.7.0 et OpenXR 1.16.1.
+- Cible : Meta Quest / Android.
+- XR : OpenXR et Meta XR All 210.0.0.
+- Input System : 1.20.0.
+- XR Management : 4.7.0.
+- OpenXR : 1.16.1.
 
-## Scènes déjà enregistrées
+## Ouvrir le projet
 
-Les six scènes sont présentes dans `Assets/Scenes/` et inscrites dans `ProjectSettings/EditorBuildSettings.asset` :
-
-- `MainMenu`
-- `Experience01`
-- `Experience02`
-- `Experience03`
-- `Experience04`
-- `Experience05`
-
-Les cinq scènes d'expérience sont des bases neutres : leur contenu et l'interface seront créés ensuite dans Unity Editor.
-
-## Scripts disponibles
-
-- `ExperienceSceneRouter.cs` : navigation entre les cinq scènes et retour au menu.
-- `Video360ExperienceController.cs` : contrôleur optionnel pour les scènes qui utiliseront une vidéo 360°.
-
-Le module Unity Video est activé dans le manifeste et le lock file. La compilation locale doit encore être vérifiée dans Unity.
-
-## Démarrage
-
-1. Cloner ou mettre à jour le dépôt avec GitHub Desktop.
+1. Mettre à jour le dépôt avec GitHub Desktop.
 2. Dans Unity Hub, choisir **Add > Add project from disk**.
-3. Sélectionner le dossier local `UnityProject`.
+3. Sélectionner le dossier `UnityProject`.
 4. Ouvrir avec Unity **6000.3.24f1**.
-5. Laisser Unity résoudre les packages puis vérifier la Console.
+5. Attendre l'import des packages, puis vérifier la Console.
+
+## Outils Editor VR World Tour
+
+Depuis le menu supérieur **VR World Tour** :
+
+- **Create Experience06-07 and Update Seven-Experience Menu** : crée les deux scènes manquantes, actualise les sept cartes et le routeur.
+- **Configure 360 Video Players in 6 Populated Scenes** : crée et assigne le lecteur, l'audio, la RenderTexture et le Skybox pour les six scènes vidéo.
+- **Repair Audio Import for All 360 Videos** : active et vérifie l'import des pistes audio.
+- **Audit Seven-Experience Project** : vérifie les scènes, les Build Settings, le menu, les composants Meta XR et les références vidéo/audio.
+- **Install Meta XR Camera Rig + UI in All 8 Scenes** : outil de réparation XR si une scène n'a pas le rig ou son Canvas.
+
+Exécuter d'abord la création des scènes 06/07, puis la configuration des six lecteurs vidéo. Le rapport d'audit aide à repérer ce qui reste incomplet.
 
 ## Médias 360°
 
-- Pour les scènes qui utiliseront une vidéo, privilégier un fichier MP4 avec vidéo H.264 pour le premier test.
-- Tester chaque vidéo dans Unity Editor puis sur Android/Quest.
-- Les vidéos volumineuses restent en local et ne sont pas poussées dans Git.
-- Conserver les informations de source et de licence des médias.
+Les fichiers vidéo lourds restent dans `Assets/VRWorldTour/Media/360Videos` et sont volontairement ignorés par Git. Chaque machine qui clone le dépôt doit y importer ses propres fichiers MP4/H.264.
 
-## Suivi
+Les vidéos `It` et `BBC Spacewalk` ont encore un problème de projection à résoudre : leur affichage doit être validé séparément avant livraison. Ne pas redimensionner ou étirer un fichier pour forcer un ratio 2:1 sans connaître son format 360°/180°/stéréo.
 
-Consulter [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) pour voir ce qui est déjà dans le dépôt, ce qui doit encore être testé et les prochaines étapes.
+## Préparation Android
 
+Consulter [docs/ANDROID_BUILD_TEST.md](docs/ANDROID_BUILD_TEST.md) pour vérifier le profil Meta Quest, les huit scènes, IL2CPP/ARM64 et générer un APK de test.
 
-## Premier APK Meta Quest
-
-Consulter [docs/ANDROID_BUILD_TEST.md](docs/ANDROID_BUILD_TEST.md) pour préparer Android Build Support, vérifier OpenXR, puis générer un APK de test.
+Consulter [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) pour distinguer les éléments présents dans GitHub, les validations locales et les tâches qui restent.

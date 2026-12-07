@@ -2,93 +2,78 @@
 
 ## 1. Objectif
 
-Construire une application VR avec un menu d'accueil et cinq emplacements d'expérience personnalisables. Le contenu de chaque expérience sera choisi séparément.
+Construire une application VR Meta Quest avec un menu d'accueil et sept emplacements indépendants. Six emplacements utilisent actuellement une vidéo 360° ; le septième reste un emplacement `Coming Soon` jusqu'au choix d'un contenu approprié.
 
-## 2. Organisation des scènes
+## 2. Organisation
 
-| Scène | État | Rôle |
-|---|---|---|
-| `MainMenu` | Déjà présente | Menu d'accueil |
-| `Experience01` | À créer | Emplacement d'expérience 1 |
-| `Experience02` | À créer | Emplacement d'expérience 2 |
-| `Experience03` | À créer | Emplacement d'expérience 3 |
-| `Experience04` | À créer | Emplacement d'expérience 4 |
-| `Experience05` | À créer | Emplacement d'expérience 5 |
+| Scène | Contenu / état |
+|---|---|
+| `MainMenu` | Menu à sept cartes |
+| `Experience01` | NASA — Space Walk |
+| `Experience02` | Train suisse — Luzern–Interlaken |
+| `Experience03` | It — projection à vérifier |
+| `Experience04` | BBC Spacewalk — projection à vérifier |
+| `Experience05` | Krusty Krab |
+| `Experience06` | Granny VR |
+| `Experience07` | Coming Soon — sans lecteur vidéo |
 
-La scène du menu existe déjà dans `Assets/Scenes/MainMenu.unity`. Les cinq scènes Experience restent neutres jusqu'au choix de leur contenu. Chacune pourra devenir une expérience vidéo 360° ou un environnement 3D interactif.
+Le script Editor `WorldTourSevenExperienceSetup` crée les scènes 06/07 à partir de la scène 05 locale afin de préserver la configuration Meta XR et le bouton de retour. Il met aussi à jour le routeur, le menu et les Editor Build Settings.
 
-## 3. Étapes de réalisation
+## 3. Séquence de réalisation
 
-### Étape A — Vérifier le projet existant
+### Étape A — Synchronisation
 
-- Cloner ou mettre à jour le dépôt avec GitHub Desktop.
+- Mettre à jour le dépôt via GitHub Desktop.
 - Ouvrir `UnityProject/` avec Unity Editor `6000.3.24f1`.
-- Laisser Unity importer les packages inscrits dans le manifeste.
-- Vérifier la Console et confirmer l'absence d'erreurs de compilation.
+- Laisser Unity terminer l'import des packages et vérifier la Console.
 
-### Étape B — XR de base
+### Étape B — Créer les scènes 06/07
 
-- Vérifier XR Plug-in Management et OpenXR dans Project Settings.
-- Confirmer que la configuration Android/Quest correspond aux packages installés.
-- Lancer Meta XR Simulator et vérifier que la caméra simulée suit les mouvements.
-- Ne pas ajouter un deuxième système d'interaction concurrent.
+Dans le menu supérieur **VR World Tour**, exécuter :
 
-### Étape C — Créer les cinq scènes d'expérience
+`Create Experience06-07 and Update Seven-Experience Menu`
 
-Depuis Unity Editor, créer et sauvegarder :
-- `Experience01`
-- `Experience02`
-- `Experience03`
-- `Experience04`
-- `Experience05`
+Vérifier que les deux scènes sont créées et que le menu possède sept cartes. Experience07 reste un placeholder sans vidéo.
 
-Enregistrer les cinq scènes dans `Assets/Scenes/`. Ne pas fabriquer manuellement des fichiers Scene YAML.
+### Étape C — Configurer les six vidéos
 
-### Étape D — Navigation
+1. Importer les six MP4/H.264 dans `Assets/VRWorldTour/Media/360Videos`.
+2. Exécuter `Repair Audio Import for All 360 Videos`.
+3. Exécuter `Configure 360 Video Players in 6 Populated Scenes`.
+4. Confirmer que les six lecteurs ont un VideoClip, une RenderTexture, un matériau panoramique et un AudioSource.
+5. Tester chaque scène dans Meta XR Simulator puis sur le casque.
 
-- Ajouter `ExperienceSceneRouter` à un objet de `MainMenu`.
-- Assigner les noms exacts des cinq scènes dans l'Inspector.
-- Relier les cinq boutons du menu aux méthodes `OpenExperience01` à `OpenExperience05`.
-- Ajouter un bouton Retour au menu dans chaque expérience et le relier à `ReturnToMainMenu`.
-- Ajouter les six scènes au Build Profile actif.
-- Tester chaque transition dans l'éditeur.
+### Étape D — Meta XR et navigation
 
-### Étape E — Choisir le contenu des expériences
+- Vérifier le rig `OVRCameraRig`, le Canvas retour et le `Surface` Meta Ray dans les sept scènes.
+- Garder un seul EventSystem/PointableCanvasModule par scène.
+- Vérifier que le menu revient puis permet d'ouvrir une autre expérience sans réappliquer manuellement les Quick Actions.
 
-Pour chaque emplacement, décider ultérieurement s'il s'agit :
-- d'une vidéo 360° ;
-- d'une scène 3D interactive ;
-- ou d'un autre format compatible avec le projet.
+### Étape E — Corriger les projections
 
-Ne pas importer de gros médias avant d'avoir choisi et testé les fichiers. Pour une scène vidéo, commencer par un court fichier MP4/H.264.
+Les sources doivent être identifiées individuellement avant de choisir le Mapping 360°/180°, Mono/Stereo ou Cubemap. Une simple modification de la taille de RenderTexture ne convertit pas une projection.
 
-### Étape F — Interface et interactions VR
+### Étape F — Audit et Build
 
-- Créer une interface lisible et confortable dans le casque.
-- Choisir une seule méthode d'interaction compatible avec la configuration XR retenue.
-- Tester les pointeurs, les boutons et la navigation avec Meta XR Simulator.
-- Ne pas considérer les interactions comme validées tant que les clics simulés fonctionnent réellement.
-
-### Étape G — Build et validation
-
-- Vérifier les six scènes incluses dans le Build Profile Android.
-- Construire une version Android.
-- Tester la navigation, les médias et les interactions sur l'appareil cible.
-- Corriger les erreurs avant la démonstration.
+- Exécuter `VR World Tour > Audit Seven-Experience Project`.
+- Corriger tous les Errors et examiner les Warnings.
+- Vérifier manuellement que les huit scènes figurent dans le Scene List du profil Meta Quest actif.
+- Vérifier IL2CPP et ARM64 dans le profil Quest.
+- Générer un APK de test, puis valider l'application sur le casque.
 
 ## 4. Règles de travail
 
-- Avancer par une seule étape testable à la fois.
-- Ne pas mélanger plusieurs systèmes d'interaction concurrents.
+- Modifier les scènes dans Unity Editor, pas en écrivant leur YAML manuellement.
+- Garder les gros fichiers vidéo hors de Git.
 - Ne pas supposer qu'une vidéo lisible dans Windows fonctionnera automatiquement sur Android.
-- Ne pas inclure les gros fichiers vidéo dans les commits.
-- Regrouper les commits après validation d'une étape.
+- Ne pas étirer une vidéo pour lui imposer une projection incorrecte.
+- Garder les modifications regroupées en quelques commits.
 
 ## 5. Critères de validation
 
-Le projet sera prêt lorsque :
-- le menu d'accueil s'ouvre correctement ;
-- les cinq boutons ouvrent chacun leur scène prévue ;
-- le retour au menu fonctionne depuis chaque scène ;
-- les médias et interactions présents dans chaque scène fonctionnent sur la cible ;
-- le Build Android démarre sans erreur bloquante.
+- Sept cartes visibles et cliquables.
+- Chaque carte ouvre la scène correspondante.
+- Le retour au menu permet de relancer immédiatement une expérience.
+- Les six vidéos affichent une seule image panoramique cohérente et jouent leur audio.
+- Experience07 affiche son placeholder et son bouton retour.
+- Le Build Android démarre sans erreur et fonctionne sur le casque Meta Quest.
