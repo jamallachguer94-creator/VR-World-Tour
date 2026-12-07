@@ -254,6 +254,13 @@ public static class WorldTour360VideoSceneSetup
             ? Mathf.Clamp(Mathf.RoundToInt(width * (float)clip.height / clip.width), 512, 2048)
             : 1024;
 
+        // The downloaded It clip is 3840x1080 rather than a standard 2:1
+        // equirectangular frame. Normalize this scene's output target to 2:1.
+        if (definition.SceneName == "Experience03")
+        {
+            height = width / 2;
+        }
+
         RenderTexture texture = AssetDatabase.LoadAssetAtPath<RenderTexture>(assetPath);
         if (texture == null)
         {
@@ -312,6 +319,7 @@ public static class WorldTour360VideoSceneSetup
 
         SetMaterialFloat(material, "_Mapping", 1f);      // Latitude / Longitude
         SetMaterialFloat(material, "_ImageType", 0f);    // 360 degrees
+        SetMaterialFloat(material, "_Layout", 0f);       // Mono, not stereo SBS/OU
         SetMaterialFloat(material, "_Rotation", 0f);
         SetMaterialFloat(material, "_Exposure", 0.5f); // Reduce over-bright 360 video skyboxes.
         SetMaterialFloat(material, "_MirrorOnBack", 0f);
