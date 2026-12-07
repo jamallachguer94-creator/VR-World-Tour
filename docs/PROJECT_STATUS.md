@@ -18,19 +18,28 @@ Ce document distingue ce qui est enregistré dans GitHub de ce qui a été réel
 - [x] Contrôleur vidéo 360° optionnel : Video360ExperienceController.cs.
 - [x] Configuration Android enregistrée avec GameActivity seule (androidApplicationEntry: 2).
 
-## 2. À exécuter dans Unity
+## 2. Validation locale confirmée
 
-- [ ] Récupérer le dernier commit avec GitHub Desktop (Fetch origin, puis Pull origin).
-- [ ] Laisser Unity compiler les scripts.
-- [ ] Dans Unity, lancer **VR World Tour > Install Meta XR Camera Rig + UI in All 6 Scenes**.
-- [ ] Dans chacune des six scènes, lancer **GameObject > Interaction SDK > Add OVR Comprehensive Interaction Rig**.
-- [ ] Dans chaque scène, lancer **Interaction SDK > Add Ray Interaction to Canvas** sur le Canvas correspondant.
-- [ ] Vérifier la Console : aucune nouvelle erreur rouge.
-- [ ] Lancer Play Mode avec Meta XR Simulator.
-- [ ] Vérifier le mouvement de la tête dans le simulateur, puis viser les cartes et activer leur clic avec le rayon du contrôleur.
-- [ ] Vérifier que chaque carte ouvre le bon slot et que le bouton de retour fonctionne.
+- [x] Synchronisation GitHub Desktop et compilation des scripts après les changements XR.
+- [x] Installation du Meta XR Camera Rig dans les six scènes via l'outil Editor.
+- [x] Ajout du OVR Comprehensive Interaction Rig dans chaque scène.
+- [x] Configuration du Ray Interaction sur le Canvas de chaque scène.
+- [x] Validation du mouvement de la tête dans Meta XR Simulator.
+- [x] Validation du pointeur/laser du contrôleur et du clic sur l'interface.
+- [x] Correction de la distance des Canvas : menu à 1.15 m et bouton de retour à 1.05 m.
+- [x] Test de navigation vers Experience01 et retour vers MainMenu.
 
-**Important :** le code et les instructions sont enregistrés dans GitHub, mais l'installation des rigs, des rayons et les tests doivent encore être exécutés localement dans Unity.
+## 3. Tests restants avant le premier Build
+
+- [ ] Tester Experience02 et vérifier son bouton retour.
+- [ ] Tester Experience03 et vérifier son bouton retour.
+- [ ] Tester Experience04 et vérifier son bouton retour.
+- [ ] Tester Experience05 et vérifier son bouton retour.
+- [ ] Vérifier la Console : aucune nouvelle erreur rouge pendant les changements de scène.
+- [ ] Vérifier XR Plug-in Management et OpenXR pour Android dans Project Settings.
+- [ ] Préparer un premier Build Android de test après la validation des cinq transitions.
+
+**Important :** les tests confirmés ci-dessus ont été rapportés par l'utilisateur dans Unity/Meta XR Simulator. Le Build Android et la validation sur le casque cible restent à effectuer.
 
 ## 3. À terminer après validation
 
