@@ -32,7 +32,7 @@ Material:
     m_Floats:
     - _Exposure: 0.5
     - _ImageType: 0
-    - _Layout: 1
+    - _Layout: 0
     - _Mapping: 1
     - _MirrorOnBack: 0
     - _Rotation: 0
