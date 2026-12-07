@@ -56,6 +56,13 @@ public sealed class Video360ExperienceController : MonoBehaviour
             return;
         }
 
+        if (!videoTexture.IsCreated() && !videoTexture.Create())
+        {
+            Debug.LogError("Unity could not create the 360 video RenderTexture.", this);
+            enabled = false;
+            return;
+        }
+
         videoPlayer.playOnAwake = false;
         videoPlayer.source = VideoSource.VideoClip;
         videoPlayer.clip = videoClip;
