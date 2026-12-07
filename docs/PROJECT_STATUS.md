@@ -29,17 +29,37 @@ Ce document distingue ce qui est enregistré dans GitHub de ce qui a été réel
 - [x] Correction de la distance des Canvas : menu à 1.15 m et bouton de retour à 1.05 m.
 - [x] Test de navigation vers Experience01 et retour vers MainMenu.
 
-## 3. Tests restants avant le premier Build
+## 3. Préparation Android / Meta Quest
 
-- [ ] Tester Experience02 et vérifier son bouton retour.
-- [ ] Tester Experience03 et vérifier son bouton retour.
-- [ ] Tester Experience04 et vérifier son bouton retour.
-- [ ] Tester Experience05 et vérifier son bouton retour.
+Audit des fichiers versionnés dans GitHub :
+- [x] Les six scènes sont activées dans EditorBuildSettings.asset.
+- [x] Le loader OpenXR est affecté à Android dans XR Plug-in Management.
+- [x] Oculus Touch Controller Profile est activé pour Android.
+- [x] Meta XR Feature et Meta XR Foveation sont activés dans les paramètres OpenXR Android.
+- [x] Architecture Android configurée en ARM64.
+- [x] Android Manifest contient une seule activité UnityPlayerGameActivity.
+- [x] Nom d'affichage préparé : VR WORLD TOUR.
+- [ ] Installer/vérifier Android Build Support, Android SDK & NDK Tools et OpenJDK pour Unity 6000.3.24f1.
+- [ ] Ouvrir File > Build Profiles et sélectionner Meta Quest (ou Android si le profil Meta Quest n'est pas proposé).
+- [ ] Vérifier le Meta XR Project Setup Tool sur les onglets Standalone et Android.
+- [ ] Confirmer le package identifier final (valeur actuelle encore générique : com.DefaultCompany.UnityProject).
+- [ ] Générer un APK de test signé avec la signature Debug.
+- [ ] Tester l'APK sur un casque Meta Quest.
+
+**Important :** les réglages ci-dessus sont vérifiés dans les fichiers du dépôt. La présence des modules Android dans Unity Hub, le profil actif, la compilation APK et le lancement sur casque doivent encore être confirmés localement.
+
+## 4. Tests restants avant le premier Build
+
+- [x] Tester Experience01 et son bouton retour dans Meta XR Simulator.
+- [x] Tester Experience02 et son bouton retour dans Meta XR Simulator.
+- [x] Tester Experience03 et son bouton retour dans Meta XR Simulator.
+- [x] Tester Experience04 et son bouton retour dans Meta XR Simulator.
+- [x] Tester Experience05 et son bouton retour dans Meta XR Simulator.
+- [x] Vérifier la navigation globale et le pointeur dans Meta XR Simulator.
 - [ ] Vérifier la Console : aucune nouvelle erreur rouge pendant les changements de scène.
-- [ ] Vérifier XR Plug-in Management et OpenXR pour Android dans Project Settings.
-- [ ] Préparer un premier Build Android de test après la validation des cinq transitions.
+- [ ] Générer un APK Android de test.
 
-**Important :** les tests confirmés ci-dessus ont été rapportés par l'utilisateur dans Unity/Meta XR Simulator. Le Build Android et la validation sur le casque cible restent à effectuer.
+**Important :** les tests de navigation et d'interaction confirmés ci-dessus ont été rapportés par l'utilisateur dans Unity/Meta XR Simulator. Le Build Android et la validation sur le casque cible restent à effectuer.
 
 ## 3. À terminer après validation
 

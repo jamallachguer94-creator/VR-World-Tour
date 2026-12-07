@@ -44,3 +44,16 @@ Ce document note les choix de départ et les points qui doivent être vérifiés
 - [Meta — Get Started with Meta XR Simulator](https://developers.meta.com/vr/documentation/unity/get-started-with-meta-xr-simulator/)
 - [Unity — Video file compatibility with target platforms](https://docs.unity3d.com/Manual/video-sources-compatibility-target-platforms.html)
 - [Unity — Video transcoding](https://docs.unity3d.com/Manual/video-transcoding.html)
+
+
+## Android / Meta Quest — état du dépôt
+
+- Le projet utilise UnityPlayerGameActivity comme activité Android unique. Ne pas ajouter une Activity supplémentaire.
+- Le manifeste Android inclut l'intent launcher et la catégorie VR de Meta.
+- L'identifiant de paquet est encore le modèle Unity com.DefaultCompany.UnityProject. Le nom d'affichage est VR WORLD TOUR. Confirmer l'identifiant final avant diffusion/publication.
+- Android est configuré pour ARM64.
+- L'asset XRGeneralSettingsPerBuildTarget associe le loader OpenXR à Android.
+- Dans les paramètres OpenXR Android versionnés, Oculus Touch Controller Profile, Meta XR Feature et Meta XR Foveation sont activés.
+- Un premier APK de test peut utiliser la signature Debug. Une clé personnalisée (keystore) sera requise pour les versions de publication, pas pour le test local.
+
+Pour le processus de premier APK, consulter docs/ANDROID_BUILD_TEST.md.

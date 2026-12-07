@@ -54,3 +54,8 @@ Le module Unity Video est activé dans le manifeste et le lock file. La compilat
 ## Suivi
 
 Consulter [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) pour voir ce qui est déjà dans le dépôt, ce qui doit encore être testé et les prochaines étapes.
+
+
+## Premier APK Meta Quest
+
+Consulter [docs/ANDROID_BUILD_TEST.md](docs/ANDROID_BUILD_TEST.md) pour préparer Android Build Support, vérifier OpenXR, puis générer un APK de test.
