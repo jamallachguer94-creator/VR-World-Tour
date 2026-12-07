@@ -46,7 +46,7 @@ public static class WorldTour360VideoSceneSetup
     [MenuItem("VR World Tour/Configure 360 Video Players in All 5 Experience Scenes")]
     public static void ConfigureAllExperienceScenes()
     {
-        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWants())
+        if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
         {
             return;
         }
@@ -141,7 +141,7 @@ public static class WorldTour360VideoSceneSetup
                     videoPlayer.waitForFirstFrame = true;
                     videoPlayer.skipOnDrop = true;
                     videoPlayer.audioOutputMode = VideoAudioOutputMode.AudioSource;
-                    videoPlayer.controlledAudioTrackCount = clip.audioTrackCount > 0 ? (ushort)1 : (ushort)0;
+                    videoPlayer.controlledAudioTrackCount = clip.audioTrackCount > 0 ? 1 : 0;
 
                     if (clip.audioTrackCount > 0)
                     {
@@ -264,8 +264,7 @@ public static class WorldTour360VideoSceneSetup
                 filterMode = FilterMode.Bilinear,
                 useMipMap = false,
                 autoGenerateMips = false,
-                antiAliasing = 1,
-                anisoLevel = 0
+                antiAliasing = 1
             };
             AssetDatabase.CreateAsset(texture, assetPath);
         }
@@ -283,7 +282,6 @@ public static class WorldTour360VideoSceneSetup
             texture.useMipMap = false;
             texture.autoGenerateMips = false;
             texture.antiAliasing = 1;
-            texture.anisoLevel = 0;
             EditorUtility.SetDirty(texture);
         }
 
