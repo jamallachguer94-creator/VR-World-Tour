@@ -62,6 +62,14 @@ Le Target API du projet est réglé sur Auto dans les paramètres versionnés. N
 
 ## 4. Problèmes fonctionnels connus
 
+### Correctif de diagnostic 360° — 7 décembre 2026
+
+- [x] L'outil de configuration conserve désormais les valeurs manuelles Mapping, Image Type, 3D Layout et Rotation des matériaux panoramiques déjà créés. Une nouvelle exécution ne remet plus systématiquement le 3D Layout à Mono.
+- [x] L'audit affiche les dimensions de chaque source, son ratio et le 3D Layout détecté : Mono/None (0), Side by Side (1) ou Over Under (2).
+- [ ] Confirmer le format réel de chaque fichier vidéo avant de choisir son layout. Le ratio seul ne prouve ni le type stéréo ni la projection.
+- [ ] Rejouer l'audit dans l'Editor Unity après synchronisation de GitHub ; le dépôt ne peut pas confirmer à distance le contenu exact des MP4 ignorés par Git, la compilation locale ou le rendu dans le casque.
+
+
 ### Experience03 — It
 
 - La source identifiée précédemment fait `3840 × 1080` (ratio 3.556:1).
