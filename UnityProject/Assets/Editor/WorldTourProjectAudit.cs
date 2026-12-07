@@ -483,12 +483,17 @@ public static class WorldTourProjectAudit
             if (player.clip.height > 0)
             {
                 float aspect = (float)player.clip.width / player.clip.height;
+                passed.Add(
+                    sceneName + " source dimensions: " + player.clip.width + "x" +
+                    player.clip.height + " (aspect " + aspect.ToString("0.###") + ").");
+
                 if (Mathf.Abs(aspect - 2f) > 0.03f)
                 {
                     warnings.Add(
                         sceneName + " source aspect ratio is " + aspect.ToString("0.###") +
                         ". A 2:1 ratio is typical for mono 360 equirectangular media; " +
-                        "do not force-resize the clip without identifying its projection.");
+                        "the dimensions alone do not identify stereo layout or projection. " +
+                        "Do not force-resize the clip.");
                 }
             }
         }
@@ -549,9 +554,54 @@ public static class WorldTourProjectAudit
             else
             {
                 passed.Add(sceneName + " has a Skybox/Panoramic material.");
+
+                if (material.HasProperty("_Mapping"))
+                {
+                    passed.Add(
+                        sceneName + " skybox Mapping raw value: " +
+                        material.GetFloat("_Mapping").ToString("0.###") + ".");
+                }
+
+                if (material.HasProperty("_ImageType"))
+                {
+                    passed.Add(
+                        sceneName + " skybox Image Type raw value: " +
+                        material.GetFloat("_ImageType").ToString("0.###") + ".");
+                }
+
+                if (material.HasProperty("_Layout"))
+                {
+                    float layout = material.GetFloat("_Layout");
+                    passed.Add(
+                        sceneName + " skybox 3D Layout raw value: " +
+                        layout.ToString("0.###") +
+                        (Mathf.Abs(layout) < 0.001f
+                            ? " (Mono / None)."
+                            : " (non-zero; verify Side by Side vs Over Under in the Inspector)."));
+                }
+
                 if (Mathf.Abs(material.GetFloat("_Exposure") - 0.5f) > 0.01f)
                 {
                     warnings.Add(sceneName + " skybox exposure is not set to the current 0.5 target.");
+                }
+
+                if (texture != null && material.HasProperty("_MainTex") &&
+                    material.GetTexture("_MainTex") != texture)
+                {
+                    errors.Add(sceneName + " skybox material is not using its controller RenderTexture.");
+                }
+
+                if (texture != null && assignedClip != null &&
+                    assignedClip.height > 0 && texture.height > 0)
+                {
+                    float clipAspect = (float)assignedClip.width / assignedClip.height;
+                    float textureAspect = (float)texture.width / texture.height;
+                    if (Mathf.Abs(clipAspect - textureAspect) > 0.03f)
+                    {
+                        warnings.Add(
+                            sceneName + " RenderTexture aspect (" + textureAspect.ToString("0.###") +
+                            ") does not match VideoClip aspect (" + clipAspect.ToString("0.###") + ").");
+                    }
                 }
             }
 
