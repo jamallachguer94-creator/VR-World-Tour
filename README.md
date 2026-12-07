@@ -17,7 +17,7 @@ Répartition prévue des six vidéos actuellement raccordées :
 | `Experience03` | It — 360° (projection à vérifier) |
 | `Experience04` | BBC — Spacewalk (projection à vérifier) |
 | `Experience05` | SpongeBob — Krusty Krab |
-| `Experience06` | Granny VR |
+| `Experience06` | Anıtkabir — visite panoramique 360° |
 | `Experience07` | Coming Soon |
 
 Le menu et le routeur prennent en charge sept expériences. Les outils Editor créent les scènes 06/07 à partir de la scène 05, mettent à jour le menu et ajoutent les entrées aux Build Settings. Les deux scènes doivent ensuite être vérifiées dans le Scene List du profil Meta Quest.
@@ -55,7 +55,12 @@ Exécuter d'abord la création des scènes 06/07, puis la configuration des six 
 
 Les fichiers vidéo lourds restent dans `Assets/VRWorldTour/Media/360Videos` et sont volontairement ignorés par Git. Chaque machine qui clone le dépôt doit y importer ses propres fichiers MP4/H.264.
 
-Les vidéos `It` et `BBC Spacewalk` ont encore un problème de projection à résoudre : leur affichage doit être validé séparément avant livraison. Ne pas redimensionner ou étirer un fichier pour forcer un ratio 2:1 sans connaître son format 360°/180°/stéréo.
+Pour les trois scènes remplacées, utiliser ces noms de fichiers exacts après conversion en MP4/H.264 :
+- `VirtualPlantCell360.mp4` → Experience03.
+- `Earth360CallOfScience.mp4` → Experience04.
+- `Anitkabir360.mp4` → Experience06.
+
+Les sources et crédits/licences sont documentés dans [docs/VIDEO_CREDITS.md](docs/VIDEO_CREDITS.md). Les trois sources originales sont publiées en WebM VP9/Opus et doivent être converties pour suivre le format MP4/H.264 déjà utilisé par le projet. Ne pas forcer un redimensionnement ni modifier le 3D Layout sans vérifier l'image source.
 
 ## Préparation Android
 
