@@ -1,15 +1,10 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Persistent scene router for the home menu and five experience scenes.
-/// Keep this component on its own root GameObject, not on a scene camera.
-/// </summary>
 [DisallowMultipleComponent]
 public sealed class ExperienceSceneRouter : MonoBehaviour
 {
-    private const int RequiredExperienceCount = 5;
-
+    private const int RequiredExperienceCount = 7;
     public static ExperienceSceneRouter Instance { get; private set; }
 
     [Header("Scene names (must match the active Build Profile)")]
@@ -17,11 +12,8 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
     [SerializeField]
     private string[] experienceSceneNames =
     {
-        "Experience01",
-        "Experience02",
-        "Experience03",
-        "Experience04",
-        "Experience05"
+        "Experience01", "Experience02", "Experience03", "Experience04",
+        "Experience05", "Experience06", "Experience07"
     };
 
     private bool isLoading;
@@ -43,6 +35,8 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
     public void OpenExperience03() => OpenExperience(2);
     public void OpenExperience04() => OpenExperience(3);
     public void OpenExperience05() => OpenExperience(4);
+    public void OpenExperience06() => OpenExperience(5);
+    public void OpenExperience07() => OpenExperience(6);
 
     public void OpenExperience(int index)
     {
@@ -56,7 +50,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
         if (index < 0 || index >= RequiredExperienceCount)
         {
-            Debug.LogError($"Experience index {index} is outside the valid range 0–4.", this);
+            Debug.LogError($"Experience index {index} is outside the valid range 0–6.", this);
             return;
         }
 
@@ -70,10 +64,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
     private void LoadSceneByName(string sceneName)
     {
-        if (isLoading)
-        {
-            return;
-        }
+        if (isLoading) return;
 
         if (string.IsNullOrWhiteSpace(sceneName))
         {
@@ -82,11 +73,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         }
 
         sceneName = sceneName.Trim();
-
-        if (SceneManager.GetActiveScene().name == sceneName)
-        {
-            return;
-        }
+        if (SceneManager.GetActiveScene().name == sceneName) return;
 
         if (!Application.CanStreamedLevelBeLoaded(sceneName))
         {
@@ -110,9 +97,6 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (Instance == this)
-        {
-            Instance = null;
-        }
+        if (Instance == this) Instance = null;
     }
 }

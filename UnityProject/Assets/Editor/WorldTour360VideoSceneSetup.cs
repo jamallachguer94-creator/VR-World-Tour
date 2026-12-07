@@ -10,7 +10,7 @@ using UnityEngine.Video;
 
 /// <summary>
 /// Creates one dedicated 360 VideoPlayer, AudioSource, RenderTexture and
-/// panoramic skybox reference in each of the five experience scenes.
+/// panoramic skybox reference in each populated experience scene.
 /// Existing Meta XR rigs and canvases are left untouched.
 /// </summary>
 public static class WorldTour360VideoSceneSetup
@@ -40,10 +40,11 @@ public static class WorldTour360VideoSceneSetup
         new SceneVideo("Experience02", "nxvqgq7vsns"),
         new SceneVideo("Experience03", "3v15ib3pc94"),
         new SceneVideo("Experience04", "hedzv7d4cbq"),
-        new SceneVideo("Experience05", "msi5vfpm mse")
+        new SceneVideo("Experience05", "msi5vfpm mse"),
+        new SceneVideo("Experience06", "w4vpgqjixui")
     };
 
-    [MenuItem("VR World Tour/Configure 360 Video Players in All 5 Experience Scenes")]
+    [MenuItem("VR World Tour/Configure 360 Video Players in 6 Populated Scenes")]
     public static void ConfigureAllExperienceScenes()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -249,16 +250,20 @@ public static class WorldTour360VideoSceneSetup
         VideoClip clip)
     {
         string assetPath = GeneratedFolder + "/" + definition.SceneName + "_360VideoTexture.renderTexture";
-        int width = TargetTextureWidth;
-        int height = clip.width > 0 && clip.height > 0
-            ? Mathf.Clamp(Mathf.RoundToInt(width * (float)clip.height / clip.width), 512, 2048)
-            : 1024;
+        int sourceWidth = clip.width > 0 ? (int)clip.width : TargetTextureWidth;
+        int sourceHeight = clip.height > 0 ? (int)clip.height : 1024;
+        float scale = Mathf.Min(1f, 4096f / Mathf.Max(sourceWidth, sourceHeight));
+        int width = Mathf.Max(512, Mathf.RoundToInt(sourceWidth * scale));
+        int height = Mathf.Max(256, Mathf.RoundToInt(sourceHeight * scale));
 
-        // The downloaded It clip is 3840x1080 rather than a standard 2:1
-        // equirectangular frame. Normalize this scene's output target to 2:1.
-        if (definition.SceneName == "Experience03")
+        float sourceAspect = sourceHeight > 0 ? (float)sourceWidth / sourceHeight : 0f;
+        if (Mathf.Abs(sourceAspect - 2f) > 0.03f)
         {
-            height = width / 2;
+            Debug.LogWarning(
+                definition.SceneName + " source aspect ratio is " + sourceAspect.ToString("0.###") +
+                ", not the usual 2:1 mono 360 equirectangular ratio. Native aspect ratio is preserved; " +
+                "check whether this source uses a different projection.",
+                clip);
         }
 
         RenderTexture texture = AssetDatabase.LoadAssetAtPath<RenderTexture>(assetPath);

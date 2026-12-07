@@ -22,10 +22,12 @@ public static class WorldTourMetaXRSetup
         "Assets/Scenes/Experience02.unity",
         "Assets/Scenes/Experience03.unity",
         "Assets/Scenes/Experience04.unity",
-        "Assets/Scenes/Experience05.unity"
+        "Assets/Scenes/Experience05.unity",
+        "Assets/Scenes/Experience06.unity",
+        "Assets/Scenes/Experience07.unity"
     };
 
-    [MenuItem("VR World Tour/Install Meta XR Camera Rig + UI in All 6 Scenes")]
+    [MenuItem("VR World Tour/Install Meta XR Camera Rig + UI in All 8 Scenes")]
     public static void InstallMetaXRCameraRigAndUI()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
