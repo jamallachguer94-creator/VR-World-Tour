@@ -41,7 +41,7 @@ public static class WorldTourProjectAudit
             return;
         }
 
-        string originalScenePath = SceneManager.GetActiveScene().path;
+        SceneSetup[] originalSceneSetup = EditorSceneManager.GetSceneManagerSetup();
         List<string> errors = new List<string>();
         List<string> warnings = new List<string>();
         List<string> passed = new List<string>();
@@ -51,24 +51,20 @@ public static class WorldTourProjectAudit
             AuditBuildSettings(errors, warnings, passed);
             AuditVideoFolder(warnings, passed);
 
-            AuditScene("MainMenu", isMainMenu: true, isPlaceholder: false,
-                errors, warnings, passed);
+            AuditScene("MainMenu", true, false, errors, warnings, passed);
 
             foreach (string experienceName in ExperienceNames)
             {
                 bool isPlaceholder = experienceName == "Experience07";
                 bool hasVideo = PopulatedVideoExperiences.Contains(experienceName);
 
-                AuditScene(experienceName, isMainMenu: false, isPlaceholder,
+                AuditScene(experienceName, false, isPlaceholder,
                     errors, warnings, passed, hasVideo);
             }
         }
         finally
         {
-            if (!string.IsNullOrEmpty(originalScenePath) && File.Exists(originalScenePath))
-            {
-                EditorSceneManager.OpenScene(originalScenePath, OpenSceneMode.Single);
-            }
+            EditorSceneManager.RestoreSceneManagerSetup(originalSceneSetup);
         }
 
         string summary =
