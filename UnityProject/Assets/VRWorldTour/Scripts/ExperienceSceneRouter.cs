@@ -2,14 +2,15 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Loads the five configurable experience scenes and returns to the home menu.
-/// Add this component to a GameObject in MainMenu and connect UI button events
-/// to OpenExperience01..OpenExperience05.
+/// Persistent scene router for the home menu and five experience scenes.
+/// Keep this component on its own root GameObject, not on a scene camera.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class ExperienceSceneRouter : MonoBehaviour
 {
     private const int RequiredExperienceCount = 5;
+
+    public static ExperienceSceneRouter Instance { get; private set; }
 
     [Header("Scene names (must match the active Build Profile)")]
     [SerializeField] private string mainMenuSceneName = "MainMenu";
@@ -25,13 +26,24 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
     private bool isLoading;
 
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+    }
+
     public void OpenExperience01() => OpenExperience(0);
     public void OpenExperience02() => OpenExperience(1);
     public void OpenExperience03() => OpenExperience(2);
     public void OpenExperience04() => OpenExperience(3);
     public void OpenExperience05() => OpenExperience(4);
 
-    /// <summary>Open one of the five experiences using an index from 0 to 4.</summary>
     public void OpenExperience(int index)
     {
         if (experienceSceneNames == null || experienceSceneNames.Length != RequiredExperienceCount)
@@ -80,7 +92,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         {
             Debug.LogError(
                 $"Scene '{sceneName}' is not available in the active Build Profile. " +
-                "Create it in Unity and add it to the Build Profile.",
+                "Create it in Unity and add it to the active Build Profile.",
                 this);
             return;
         }
@@ -94,5 +106,13 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
         isLoading = true;
         loadOperation.completed += _ => isLoading = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
 }
