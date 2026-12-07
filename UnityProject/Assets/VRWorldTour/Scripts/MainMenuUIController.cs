@@ -217,8 +217,50 @@ public sealed class MainMenuUIController : MonoBehaviour
     {
         for (int i = canvas.childCount - 1; i >= 0; i--)
         {
-            DestroyImmediate(canvas.GetChild(i).gameObject);
+            Transform child = canvas.GetChild(i);
+
+            // Meta XR's "Add Ray Interaction to Canvas" action creates a
+            // Surface helper under the Canvas. Keep it when rebuilding menu UI,
+            // otherwise the ray can no longer interact with the rebuilt cards.
+            if (IsMetaRayCanvasSurface(child))
+            {
+                continue;
+            }
+
+            DestroyImmediate(child.gameObject);
         }
+    }
+
+    private static bool IsMetaRayCanvasSurface(Transform candidate)
+    {
+        if (candidate == null)
+        {
+            return false;
+        }
+
+        if (string.Equals(candidate.name, "Surface", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        MonoBehaviour[] components = candidate.GetComponentsInChildren<MonoBehaviour>(true);
+        for (int i = 0; i < components.Length; i++)
+        {
+            if (components[i] == null)
+            {
+                continue;
+            }
+
+            string typeName = components[i].GetType().Name;
+            if (typeName.IndexOf("Pointable", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                typeName.IndexOf("BoundsClipper", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                typeName.IndexOf("CanvasSurface", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void WireMenuButtons(RectTransform canvas)
