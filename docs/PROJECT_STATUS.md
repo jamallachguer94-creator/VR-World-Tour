@@ -39,10 +39,12 @@ Audit des fichiers versionnés dans GitHub :
 - [x] Architecture Android configurée en ARM64.
 - [x] Android Manifest contient une seule activité UnityPlayerGameActivity.
 - [x] Nom d'affichage préparé : VR WORLD TOUR.
-- [ ] Installer/vérifier Android Build Support, Android SDK & NDK Tools et OpenJDK pour Unity 6000.3.24f1.
-- [ ] Ouvrir File > Build Profiles et sélectionner Meta Quest (ou Android si le profil Meta Quest n'est pas proposé).
-- [ ] Vérifier le Meta XR Project Setup Tool sur les onglets Standalone et Android.
-- [ ] Confirmer le package identifier final (valeur actuelle encore générique : com.DefaultCompany.UnityProject).
+- [x] Android Build Support, Android SDK & NDK Tools et OpenJDK installés pour Unity 6000.3.24f1 (confirmé dans Unity Hub).
+- [x] Profil de plateforme Meta Quest sélectionné avec Switch Platform.
+- [x] Les six scènes apparaissent dans la Scene List du Build Profile.
+- [x] Le Project Setup Tool n'affiche plus le Required issue signalé précédemment.
+- [ ] Vérifier dans Meta Quest Player Settings que Scripting Backend = IL2CPP et Target Architecture = ARM64.
+- [ ] Confirmer le package identifier final avant toute publication (valeur actuelle encore générique : com.DefaultCompany.UnityProject).
 - [ ] Générer un APK de test signé avec la signature Debug.
 - [ ] Tester l'APK sur un casque Meta Quest.
 
@@ -56,16 +58,17 @@ Audit des fichiers versionnés dans GitHub :
 - [x] Tester Experience04 et son bouton retour dans Meta XR Simulator.
 - [x] Tester Experience05 et son bouton retour dans Meta XR Simulator.
 - [x] Vérifier la navigation globale et le pointeur dans Meta XR Simulator.
+- [x] La navigation entre les cinq scènes et le retour au menu sont confirmés dans Meta XR Simulator.
 - [ ] Vérifier la Console : aucune nouvelle erreur rouge pendant les changements de scène.
 - [ ] Générer un APK Android de test.
 
 **Important :** les tests de navigation et d'interaction confirmés ci-dessus ont été rapportés par l'utilisateur dans Unity/Meta XR Simulator. Le Build Android et la validation sur le casque cible restent à effectuer.
 
-## 3. À terminer après validation
+## 5. À terminer après validation
 
 ### Interface et VR
 - [x] Corriger les positions des Canvas existants : menu à 1.15 m, bouton retour à 1.05 m.
-- [ ] Vérifier le réglage ISDK pointer offset et la persistance du rayon après changement de scène.
+- [x] Vérifier le réglage ISDK pointer offset et la persistance du rayon après changement de scène (confirmé par l'utilisateur).
 - [ ] Vérifier XR Rig / suivi de tête et OpenXR sur Android/Quest.
 - [ ] Vérifier l'interaction des contrôleurs et des mains sur le casque cible.
 

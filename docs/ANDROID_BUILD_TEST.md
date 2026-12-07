@@ -25,6 +25,8 @@ Dans Unity Editor :
 3. Si Meta Quest n'est pas listé, sélectionner **Android** comme cible.
 4. Laisser Unity terminer l'import et la réimportation.
 
+État confirmé pour ce dépôt : la cible Meta Quest a été sélectionnée et les six scènes sont visibles dans sa Scene List.
+
 Unity 6.1 et versions ultérieures proposent le profil de plateforme Meta Quest. Le profil partage les paramètres Android par défaut ; il permet aussi des réglages spécifiques à Quest.
 
 ## 3. Vérifier OpenXR et les recommandations Meta
@@ -50,11 +52,13 @@ Dans **File > Build Profiles**, vérifier que la liste Scenes In Build contient 
 5. Assets/Scenes/Experience04.unity
 6. Assets/Scenes/Experience05.unity
 
-Dans **Edit > Project Settings > Player > Android** :
+Dans **File > Build Profiles > Meta Quest**, ouvrir **Player Settings** puis **Other Settings > Configuration** (les libellés peuvent varier légèrement selon la version) :
 
 - Product Name : VR WORLD TOUR
 - Scripting Backend : IL2CPP
-- Target Architectures : ARM64
+- Target Architectures : ARM64 uniquement
+
+Le profil Meta Quest de Unity préconfigure par défaut IL2CPP et ARM64. Il partage par défaut les réglages Player avec Android, sauf lorsqu'un override spécifique au profil est activé. Vérifier les valeurs dans le profil Meta Quest actif ; ne pas changer un override Android générique si le profil Quest affiche déjà les bonnes valeurs.
 - Package Name / Application Identifier : encore com.DefaultCompany.UnityProject dans le dépôt. Il est valable comme identifiant temporaire de test, mais il faudra choisir un identifiant propre avant une distribution. Ne pas le confondre avec le Meta Platform App ID.
 
 Le dépôt conserve une seule activité Android de type UnityPlayerGameActivity (androidApplicationEntry: 2). Ne pas ajouter une deuxième Activity ou remplacer la GameActivity.
@@ -72,7 +76,11 @@ Dans **File > Build Profiles** :
 
 Le Build Android nécessite les modules installés et les paramètres Player/XR corrects. L'APK n'est validé qu'une fois la compilation terminée sans erreur.
 
-## 6. Ce qui reste à tester sur appareil
+## 6. À propos de la recommandation Target API 34
+
+Dans le Meta XR Project Setup Tool, une recommandation indique que Target API doit être 34 pour envoyer l'application au Meta Quest Store. Cette recommandation concerne le processus d'envoi à la boutique. Pour le premier APK local de test, ne change pas le Target API uniquement pour faire disparaître cette recommandation ; conserve le réglage du profil Quest actif. Revoir les exigences de la boutique séparément avant une publication.
+
+## 7. Ce qui reste à tester sur appareil
 
 Après création du fichier APK, il faudra le lancer sur le casque Meta Quest cible et vérifier :
 

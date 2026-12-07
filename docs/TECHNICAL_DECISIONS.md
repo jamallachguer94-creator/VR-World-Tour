@@ -57,3 +57,13 @@ Ce document note les choix de départ et les points qui doivent être vérifiés
 - Un premier APK de test peut utiliser la signature Debug. Une clé personnalisée (keystore) sera requise pour les versions de publication, pas pour le test local.
 
 Pour le processus de premier APK, consulter docs/ANDROID_BUILD_TEST.md.
+
+
+## Build profile Meta Quest — confirmation locale
+
+- L'utilisateur a confirmé avoir sélectionné le profil Meta Quest avec Switch Platform.
+- Les six scènes sont visibles dans la Scene List du Build Profile.
+- Unity Hub affiche Android Build Support, Android SDK & NDK Tools et OpenJDK comme installés pour 6000.3.24f1.
+- Le Meta XR Project Setup Tool n'affiche plus le Required issue précédemment observé.
+- Le profil Meta Quest préconfigure par défaut IL2CPP et ARM64 selon la documentation de Unity ; vérifier ces valeurs dans le profil Meta Quest actif avant le premier APK.
+- La recommandation Target API 34 affichée par Meta concerne l'envoi au Meta Quest Store ; elle ne doit pas être appliquée aveuglément pour le seul test local.
