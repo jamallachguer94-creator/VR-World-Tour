@@ -67,11 +67,27 @@ public static class WorldTourProjectAudit
             EditorSceneManager.RestoreSceneManagerSetup(originalSceneSetup);
         }
 
+        // Print the technical values needed to diagnose panoramic projection and stereo layout.
+        List<string> videoDiagnostics = passed
+            .Where(item =>
+                item.Contains("source dimensions:") ||
+                item.Contains("skybox Mapping") ||
+                item.Contains("skybox Image Type") ||
+                item.Contains("skybox 3D Layout:") ||
+                item.Contains("RenderTexture dimensions:"))
+            .ToList();
+
         string summary =
             "VR WORLD TOUR — PROJECT AUDIT\n" +
             "Passed checks: " + passed.Count + "\n" +
             "Errors: " + errors.Count + "\n" +
             "Warnings: " + warnings.Count + "\n\n";
+
+        if (videoDiagnostics.Count > 0)
+        {
+            summary += "VIDEO / SKYBOX DIAGNOSTICS\n- " +
+                string.Join("\n- ", videoDiagnostics) + "\n\n";
+        }
 
         if (errors.Count > 0)
         {
@@ -617,6 +633,9 @@ public static class WorldTourProjectAudit
             else
             {
                 passed.Add(sceneName + " controller has a valid RenderTexture.");
+                passed.Add(
+                    sceneName + " RenderTexture dimensions: " +
+                    texture.width + "x" + texture.height + ".");
             }
 
             if (assignedClip == null || assignedClip != player.clip)
