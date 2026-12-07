@@ -1,6 +1,6 @@
 # Meta XR setup — VR World Tour
 
-This guide completes the camera tracking and controller-ray interaction setup. It uses the Meta XR packages already recorded in Packages/manifest.json:
+This guide completes head tracking and controller-ray interaction using the Meta XR packages recorded in Packages/manifest.json:
 
 - Meta XR All 210.0.0
 - Meta XR Core SDK 210.0.0
@@ -8,48 +8,61 @@ This guide completes the camera tracking and controller-ray interaction setup. I
 - Meta XR Interaction SDK OVR 210.0.0
 - OpenXR 1.16.1
 
-## 1. Install the Meta XR rigs in all six scenes
+## 1. Install the Meta camera rig and save the UI canvases
 
 1. Open the Unity project and wait until package import and script compilation finish.
 2. In the Unity top menu, open **VR World Tour**.
-3. Click **Install Meta XR Rig + UI in All 6 Scenes**.
-4. Wait for the confirmation dialog. The tool looks up the installed OVRCameraRig and OVRComprehensiveInteractionRig prefabs, then updates MainMenu and Experience01 through Experience05.
-5. The tool replaces the old standalone Main Camera, attaches the correct menu/return script to the Meta CenterEyeAnchor camera, and saves a World Space Canvas into each scene.
+3. Click **Install Meta XR Camera Rig + UI in All 6 Scenes**.
+4. Wait for the confirmation dialog. The tool locates the OVRCameraRig prefab in the installed Meta XR Core SDK, then updates MainMenu and Experience01 through Experience05.
+5. The tool removes each old standalone Main Camera, adds the Meta OVRCameraRig if it is not already present, attaches the menu/return script to the CenterEyeAnchor camera, and saves a World Space Canvas into each scene.
 
-The tool does not edit the Android manifest, the app entry mode, or the OpenXR loader settings.
+If Unity reports that the OVRCameraRig prefab was not found, do not delete anything manually. Let Meta XR All finish importing, then run the menu command again.
 
-If Unity reports that a Meta prefab was not found, do not delete anything manually. Let Package Manager finish importing Meta XR All, then run the menu command again.
+## 2. Add the Comprehensive Interaction Rig in each scene
 
-## 2. Enable ray interaction on each Canvas
+Use Meta's official Quick Action because it resolves the rig's camera references and required components.
 
-The saved Canvas must be configured in the Editor so Meta's Quick Action can add and serialize its interaction components. Do this once in each of the six scenes:
+For each of the six scenes:
 
-1. Open Assets/Scenes/MainMenu.unity.
-2. In the Hierarchy, expand OVRCameraRig and CenterEyeAnchor.
-3. Select the child Canvas named WorldTour_MainMenuCanvas.
-4. Right-click it and choose **Interaction SDK > Add Ray Interaction to Canvas**.
-5. In the wizard, select **Fix All** if PointableCanvasModule is missing. Under **Add Required Interactors**, include **Controllers**. Choose **Create**.
+1. Open the scene.
+2. In the top menu, select **GameObject > Interaction SDK > Add OVR Comprehensive Interaction Rig**. You can also right-click in the Hierarchy and choose the same action under **Interaction SDK**.
+3. The wizard should find the existing OVRCameraRig. If it does not, use **Fix All** to assign/create the Camera Rig dependency.
+4. Keep **Generate As Editable Copy** enabled, then click **Create**.
+5. Confirm that **OVRComprehensiveInteractionRig** appears as a child of **OVRCameraRig**.
 6. Save the scene.
-7. Repeat these steps in Experience01, Experience02, Experience03, Experience04, and Experience05, selecting the Canvas named Experience_ReturnCanvas.
 
-Do not add a second OVRCameraRig or a second comprehensive interaction rig. The setup tool already adds one of each to every scene.
+Repeat in MainMenu, Experience01, Experience02, Experience03, Experience04, and Experience05. Do not create a second OVRCameraRig if one already exists.
 
-## 3. Test in Meta XR Simulator
+## 3. Enable controller-ray interaction on each Canvas
 
-1. Activate Meta XR Simulator from Unity's Meta toolbar control.
-2. Start Play Mode.
-3. In the Simulator's **Inputs** panel, choose **Controller** for the hand you want to test. Keep **Point & click** enabled to make the simulated controller ray follow the mouse.
-4. Use the Simulator's **Input bindings** panel to verify the current mouse/keyboard bindings. The default keyboard-and-mouse profile uses W A S D to move and right-mouse drag to look around.
-5. Point the controller ray at a card and press the configured trigger/click input. The card should highlight and open the corresponding experience.
-6. In an experience scene, point at BACK TO MAIN MENU and activate it to return.
+For each of the six scenes:
 
-The Simulator is suitable for checking layout and interaction logic. Final head tracking and controller behavior still need to be verified on the target Meta Quest device.
+1. In MainMenu, expand **OVRCameraRig > TrackingSpace > CenterEyeAnchor** in the Hierarchy.
+2. Select the Canvas named **WorldTour_MainMenuCanvas**.
+3. Right-click the Canvas and choose **Interaction SDK > Add Ray Interaction to Canvas**.
+4. If the wizard reports a missing **PointableCanvasModule**, select **Fix** or **Fix All**.
+5. Under **Add Required Interactors**, include **Controllers**. Select **Create** and save the scene.
+6. In Experience01 through Experience05, repeat on the Canvas named **Experience_ReturnCanvas**.
 
-## 4. What the setup changes
+The wizard adds and wires the required UI components. Do not manually add a second PointableCanvasModule or a second UI input module if the wizard has already created them.
 
-- The menu is positioned 1.6 m in front of the center-eye camera, with a smaller world-space scale so it is easier to read at a comfortable distance.
-- The return button is positioned 1.5 m from the center-eye camera.
-- The UI Canvas is saved in each scene rather than being created only during Play Mode. This is necessary so the Meta Ray Canvas Quick Action can add its components.
-- At runtime, the scripts detect Meta's PointableCanvasModule and avoid adding a competing InputSystemUIInputModule.
+## 4. Test with Meta XR Simulator
 
-If the Meta Quick Action is not present in the Hierarchy context menu, stop here and report the exact Unity Console error. Do not try to add guessed components by hand.
+1. Launch the standalone Meta XR Simulator from Unity.
+2. In its Inputs panel, choose **Controller** for the hand you want to test.
+3. Expand **Keyboard and mouse** and enable **Point & click**. The simulated controller ray then follows the mouse cursor.
+4. Use the Input bindings panel if you need to check which mouse/keyboard action activates the controller.
+5. Start Play Mode. Point the ray at a menu card and activate the configured click/trigger input.
+6. The selected card should open its matching experience. In that scene, point at **BACK TO MAIN MENU** and activate it to return.
+
+For head movement in the Simulator, use the keyboard-and-mouse controls shown by its Input bindings panel. The current default profile uses W A S D to move, right-mouse drag to look around, and arrow keys to rotate.
+
+Final tracking and controller behavior must still be verified on the target Meta Quest device.
+
+## 5. Layout values
+
+- Main menu: 1.6 m in front of CenterEyeAnchor.
+- Return button: 1.5 m in front of CenterEyeAnchor.
+- Both canvases are saved into the scenes, so the Interaction SDK Quick Actions can add persistent interaction components.
+
+The setup tool does not edit AndroidManifest.xml, the Android application entry mode, or the OpenXR loader settings.

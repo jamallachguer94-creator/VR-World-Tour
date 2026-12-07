@@ -7,13 +7,13 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// One-time editor setup for the six VR World Tour scenes.
-/// It uses the Meta XR prefabs installed by Meta XR All / Interaction SDK.
+/// Adds the Meta Core OVRCameraRig and saved UI canvases to all six scenes.
+/// The Interaction SDK's own Quick Actions are used afterwards to add the
+/// comprehensive interaction rig and configure the ray-castable canvases.
 /// </summary>
 public static class WorldTourMetaXRSetup
 {
     private const string MetaCorePackage = "com.meta.xr.sdk.core";
-    private const string MetaInteractionPackage = "com.meta.xr.sdk.interaction.ovr";
 
     private static readonly string[] ScenePaths =
     {
@@ -25,8 +25,8 @@ public static class WorldTourMetaXRSetup
         "Assets/Scenes/Experience05.unity"
     };
 
-    [MenuItem("VR World Tour/Install Meta XR Rig + UI in All 6 Scenes")]
-    public static void InstallMetaXRInAllScenes()
+    [MenuItem("VR World Tour/Install Meta XR Camera Rig + UI in All 6 Scenes")]
+    public static void InstallMetaXRCameraRigAndUI()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
         {
@@ -34,19 +34,11 @@ public static class WorldTourMetaXRSetup
         }
 
         string cameraRigPath = FindPrefabPath("OVRCameraRig", MetaCorePackage);
-        string interactionRigPath = FindPrefabPath(
-            "OVRComprehensiveInteractionRig",
-            MetaInteractionPackage);
-
-        if (string.IsNullOrEmpty(cameraRigPath) || string.IsNullOrEmpty(interactionRigPath))
+        if (string.IsNullOrEmpty(cameraRigPath))
         {
-            string missing = string.IsNullOrEmpty(cameraRigPath)
-                ? "OVRCameraRig"
-                : "OVRComprehensiveInteractionRig";
-
             EditorUtility.DisplayDialog(
-                "Meta XR prefab not found",
-                "Unity could not locate the required prefab: " + missing + ".\n\n" +
+                "Meta XR camera prefab not found",
+                "Unity could not locate the OVRCameraRig prefab in the installed Meta XR Core SDK.\n\n" +
                 "Confirm that Meta XR All 210.0.0 has finished importing, then try again. " +
                 "No scenes were changed by this run.",
                 "OK");
@@ -54,12 +46,11 @@ public static class WorldTourMetaXRSetup
         }
 
         GameObject cameraRigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(cameraRigPath);
-        GameObject interactionRigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(interactionRigPath);
-        if (cameraRigPrefab == null || interactionRigPrefab == null)
+        if (cameraRigPrefab == null)
         {
             EditorUtility.DisplayDialog(
-                "Meta XR prefab load failed",
-                "The Meta XR prefab path was found, but Unity could not load it. " +
+                "Meta XR camera prefab could not load",
+                "The OVRCameraRig asset was found, but Unity could not load it. " +
                 "Wait for package import to finish and try again.",
                 "OK");
             return;
@@ -107,29 +98,6 @@ public static class WorldTourMetaXRSetup
                     Undo.RegisterCreatedObjectUndo(cameraRig, "Add Meta XR Camera Rig");
                     cameraRig.name = "OVRCameraRig";
                     cameraRig.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-                }
-
-                if (!HasComprehensiveInteractionRig(cameraRig.transform))
-                {
-                    GameObject interactionRig = PrefabUtility.InstantiatePrefab(
-                        interactionRigPrefab,
-                        scene) as GameObject;
-
-                    if (interactionRig == null)
-                    {
-                        Debug.LogError("Could not instantiate the Meta interaction rig in " + scenePath);
-                        scenesWithErrors++;
-                        continue;
-                    }
-
-                    Undo.RegisterCreatedObjectUndo(
-                        interactionRig,
-                        "Add Meta Comprehensive Interaction Rig");
-
-                    interactionRig.transform.SetParent(cameraRig.transform, false);
-                    interactionRig.transform.localPosition = Vector3.zero;
-                    interactionRig.transform.localRotation = Quaternion.identity;
-                    interactionRig.transform.localScale = Vector3.one;
                 }
 
                 RemoveOldStandaloneMainCameras(scene, cameraRig.transform);
@@ -188,11 +156,11 @@ public static class WorldTourMetaXRSetup
         EditorSceneManager.OpenScene(ScenePaths[0], OpenSceneMode.Single);
 
         EditorUtility.DisplayDialog(
-            "VR World Tour setup",
+            "VR World Tour camera setup",
             "Completed scenes: " + completedScenes + " / " + ScenePaths.Length + "\n" +
             "Scenes with issues: " + scenesWithErrors + "\n\n" +
-            "Next, run Meta's Ray Interaction Quick Action on each saved World Space Canvas. " +
-            "See docs/META_XR_SETUP.md for the exact steps.",
+            "Next, add the OVR Comprehensive Interaction Rig and Ray Interaction to each Canvas. " +
+            "Follow docs/META_XR_SETUP.md.",
             "OK");
     }
 
@@ -242,16 +210,6 @@ public static class WorldTourMetaXRSetup
         }
 
         return null;
-    }
-
-    private static bool HasComprehensiveInteractionRig(Transform cameraRig)
-    {
-        Transform[] children = cameraRig.GetComponentsInChildren<Transform>(true);
-        return children.Any(child =>
-            child != cameraRig &&
-            child.name.StartsWith(
-                "OVRComprehensiveInteractionRig",
-                StringComparison.Ordinal));
     }
 
     private static void RemoveOldStandaloneMainCameras(Scene scene, Transform cameraRig)

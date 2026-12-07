@@ -2,7 +2,7 @@
 
 Dernière mise à jour : 7 décembre 2026.
 
-Ce document distingue ce qui est enregistré dans GitHub de ce qui a été réellement testé dans Unity ou sur un casque.
+Ce document distingue ce qui est enregistré dans GitHub de ce qui a été réellement exécuté dans Unity ou testé sur un casque.
 
 ## 1. Déjà préparé dans GitHub
 
@@ -13,8 +13,8 @@ Ce document distingue ce qui est enregistré dans GitHub de ce qui a été réel
 - [x] Les six scènes sont inscrites dans EditorBuildSettings.asset.
 - [x] Routeur persistant ExperienceSceneRouter.cs attaché aux six scènes.
 - [x] Menu et bouton de retour préparés pour être sauvegardés en World Space dans les scènes.
-- [x] Outil Editor WorldTourMetaXRSetup.cs ajouté pour installer le Meta XR Camera Rig et le Comprehensive Interaction Rig dans les six scènes.
-- [x] Guide d'installation Meta XR : docs/META_XR_SETUP.md.
+- [x] Outil Editor WorldTourMetaXRSetup.cs ajouté pour installer l'OVRCameraRig et sauvegarder les canvases dans les six scènes.
+- [x] Guide des Quick Actions Meta : docs/META_XR_SETUP.md.
 - [x] Contrôleur vidéo 360° optionnel : Video360ExperienceController.cs.
 - [x] Configuration Android enregistrée avec GameActivity seule (androidApplicationEntry: 2).
 
@@ -22,14 +22,15 @@ Ce document distingue ce qui est enregistré dans GitHub de ce qui a été réel
 
 - [ ] Récupérer le dernier commit avec GitHub Desktop (Fetch origin, puis Pull origin).
 - [ ] Laisser Unity compiler les scripts.
-- [ ] Dans Unity, lancer **VR World Tour > Install Meta XR Rig + UI in All 6 Scenes**.
-- [ ] Ouvrir chaque Canvas et lancer **Interaction SDK > Add Ray Interaction to Canvas** selon docs/META_XR_SETUP.md.
+- [ ] Dans Unity, lancer **VR World Tour > Install Meta XR Camera Rig + UI in All 6 Scenes**.
+- [ ] Dans chacune des six scènes, lancer **GameObject > Interaction SDK > Add OVR Comprehensive Interaction Rig**.
+- [ ] Dans chaque scène, lancer **Interaction SDK > Add Ray Interaction to Canvas** sur le Canvas correspondant.
 - [ ] Vérifier la Console : aucune nouvelle erreur rouge.
 - [ ] Lancer Play Mode avec Meta XR Simulator.
-- [ ] Tester le suivi de الرأس وتحريك النظر بالـ Simulator، ثم توجيه Ray نحو البطاقات والضغط عليها.
-- [ ] Vérifier que كل بطاقة كتفتح المشهد الصحيح وأن زر العودة كيخدم.
+- [ ] Vérifier le mouvement de la tête dans le simulateur, puis viser les cartes et activer leur clic avec le rayon du contrôleur.
+- [ ] Vérifier que chaque carte ouvre le bon slot et que le bouton de retour fonctionne.
 
-**Important :** le changement est enregistré dans GitHub, mais il n'a pas encore été exécuté ou testé dans ton éditeur Unity. L'installation des prefabs et le test du ray doivent encore être faits localement.
+**Important :** le code et les instructions sont enregistrés dans GitHub, mais l'installation des rigs, des rayons et les tests doivent encore être exécutés localement dans Unity.
 
 ## 3. À terminer après validation
 
