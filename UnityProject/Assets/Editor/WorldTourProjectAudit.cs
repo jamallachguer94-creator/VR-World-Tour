@@ -280,6 +280,7 @@ public static class WorldTourProjectAudit
             AuditExperienceUI(scene, sceneName, errors, warnings, passed);
         }
 
+        AuditMissingScripts(scene, sceneName, warnings, passed);
         AuditEventSystem(scene, sceneName, warnings, passed);
         AuditAudioListeners(scene, sceneName, warnings, passed);
 
@@ -409,6 +410,49 @@ public static class WorldTourProjectAudit
         {
             passed.Add(sceneName + " return Canvas has its Meta XR Surface helper.");
         }
+    }
+
+    private static void AuditMissingScripts(
+        Scene scene,
+        string sceneName,
+        List<string> warnings,
+        List<string> passed)
+    {
+        int totalMissing = 0;
+
+        foreach (GameObject root in scene.GetRootGameObjects())
+        {
+            Transform[] transforms = root.GetComponentsInChildren<Transform>(true);
+            foreach (Transform item in transforms)
+            {
+                int missing = GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(item.gameObject);
+                if (missing <= 0) continue;
+
+                totalMissing += missing;
+                warnings.Add(
+                    sceneName + " object '" + GetHierarchyPath(item) +
+                    "' has " + missing + " missing script reference(s).");
+            }
+        }
+
+        if (totalMissing == 0)
+        {
+            passed.Add(sceneName + " has no missing MonoBehaviour script references.");
+        }
+    }
+
+    private static string GetHierarchyPath(Transform item)
+    {
+        string path = item.name;
+        Transform parent = item.parent;
+
+        while (parent != null)
+        {
+            path = parent.name + "/" + path;
+            parent = parent.parent;
+        }
+
+        return path;
     }
 
     private static void AuditEventSystem(
