@@ -178,7 +178,17 @@ public static class WorldTour360VideoSceneSetup
                     EditorSceneManager.SaveScene(scene);
 
                     configured++;
-                    details.Add(definition.SceneName + " → " + clip.name);
+                    string layoutValue = skybox.HasProperty("_Layout")
+                        ? skybox.GetFloat("_Layout").ToString("0.###")
+                        : "n/a";
+                    string imageTypeValue = skybox.HasProperty("_ImageType")
+                        ? skybox.GetFloat("_ImageType").ToString("0.###")
+                        : "n/a";
+                    details.Add(
+                        definition.SceneName + " → " + clip.name +
+                        " [" + clip.width + "x" + clip.height +
+                        ", imageType=" + imageTypeValue +
+                        ", 3DLayout=" + layoutValue + "]");
                 }
                 catch (Exception exception)
                 {
@@ -309,25 +319,34 @@ public static class WorldTour360VideoSceneSetup
         string assetPath = GeneratedFolder + "/" + definition.SceneName + "_360Skybox.mat";
         Material material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
 
-        if (material == null)
+        bool isNewMaterial = material == null;
+        if (isNewMaterial)
         {
             material = new Material(shader)
             {
                 name = definition.SceneName + "_360Skybox"
             };
             AssetDatabase.CreateAsset(material, assetPath);
+
+            // Safe defaults for a newly-created material only.
+            // Existing Mapping / Image Type / 3D Layout / Rotation choices
+            // are preserved so a manual projection correction is not erased
+            // the next time the six-player setup tool is run.
+            SetMaterialFloat(material, "_Mapping", 1f);      // Latitude / Longitude
+            SetMaterialFloat(material, "_ImageType", 0f);    // 360 degrees (verify source)
+            SetMaterialFloat(material, "_Layout", 0f);       // Mono / None until source layout is verified
+            SetMaterialFloat(material, "_Rotation", 0f);
+            SetMaterialFloat(material, "_MirrorOnBack", 0f);
         }
         else
         {
-            material.shader = shader;
+            if (material.shader != shader)
+            {
+                material.shader = shader;
+            }
         }
 
-        SetMaterialFloat(material, "_Mapping", 1f);      // Latitude / Longitude
-        SetMaterialFloat(material, "_ImageType", 0f);    // 360 degrees
-        SetMaterialFloat(material, "_Layout", 0f);       // Mono, not stereo SBS/OU
-        SetMaterialFloat(material, "_Rotation", 0f);
         SetMaterialFloat(material, "_Exposure", 0.5f); // Reduce over-bright 360 video skyboxes.
-        SetMaterialFloat(material, "_MirrorOnBack", 0f);
 
         if (material.HasProperty("_Tint"))
         {
