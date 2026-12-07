@@ -1,66 +1,55 @@
 # État d'avancement — VR World Tour
 
-Dernière vérification du dépôt : 7 décembre 2026.
+Dernière mise à jour : 7 décembre 2026.
 
-Ce document distingue les éléments présents dans GitHub de ceux qui ont encore besoin d'un test dans Unity Editor ou sur un casque.
+Ce document distingue ce qui est enregistré dans GitHub de ce qui a été réellement testé dans Unity ou sur un casque.
 
-## 1. Déjà présent dans GitHub
+## 1. Déjà préparé dans GitHub
 
-- [x] Projet Unity suivi dans `UnityProject/`.
-- [x] Version Unity du dépôt : `6000.3.24f1`.
-- [x] Packages XR présents : Meta XR All `210.0.0`, Input System `1.20.0`, XR Management `4.7.0`, OpenXR `1.16.1`.
-- [x] Module Unity Video activé dans `manifest.json` et `packages-lock.json` (`com.unity.modules.video` `1.0.0`).
-- [x] Une scène d'accueil : `Assets/Scenes/MainMenu.unity`.
-- [x] Cinq fichiers de scènes d'expérience : `Experience01` à `Experience05`.
-- [x] Les six scènes sont inscrites dans `ProjectSettings/EditorBuildSettings.asset`.
-- [x] Script de navigation disponible : `ExperienceSceneRouter.cs`.
-- [x] Contrôleur vidéo 360° optionnel disponible : `Video360ExperienceController.cs`.
-- [x] Entrée Android enregistrée comme **GameActivity uniquement** (`androidApplicationEntry: 2`).
+- [x] Projet Unity `UnityProject/`, version `6000.3.24f1`.
+- [x] Packages XR enregistrés : Meta XR All `210.0.0`, Input System `1.20.0`, XR Management `4.7.0`, OpenXR `1.16.1`.
+- [x] Module Unity Video `com.unity.modules.video` `1.0.0` ajouté au manifeste et au lock file.
+- [x] Scène `MainMenu` et cinq scènes `Experience01` à `Experience05`.
+- [x] Les six scènes sont inscrites dans `EditorBuildSettings.asset`.
+- [x] Routeur persistant `ExperienceSceneRouter.cs` attaché aux six scènes.
+- [x] Menu visuel World Space généré automatiquement par `MainMenuUIController.cs`, avec cinq cartes/boutons.
+- [x] Bouton `BACK TO MAIN MENU` généré dans chacune des cinq scènes via `ExperienceSceneReturnUI.cs`.
+- [x] Contrôleur vidéo 360° optionnel : `Video360ExperienceController.cs`.
+- [x] Configuration Android enregistrée avec GameActivity seule (`androidApplicationEntry: 2`).
 
-## 2. À faire maintenant — validation locale
+## 2. Validation locale
 
-- [ ] Dans GitHub Desktop, faire `Fetch origin`, puis `Pull origin`.
-- [ ] Ouvrir le dossier `UnityProject` avec Unity `6000.3.24f1`.
-- [ ] Laisser Unity terminer l'import et la résolution des packages.
-- [ ] Vérifier la Console : aucune erreur rouge de compilation.
-- [ ] Confirmer que l'erreur CS1069 liée à `UnityEngine.Video` a disparu après l'activation du module Video.
+- [x] L'utilisateur a confirmé que les erreurs de compilation précédentes avaient disparu après l'activation du module Video.
+- [ ] Synchroniser le dernier commit avec GitHub Desktop (`Fetch origin`, puis `Pull origin`).
+- [ ] Laisser Unity compiler les nouveaux scripts de menu et de navigation.
+- [ ] Vérifier la Console : aucune nouvelle erreur rouge.
+- [ ] Ouvrir `Assets/Scenes/MainMenu.unity` et lancer Play Mode.
+- [ ] Confirmer que les cinq cartes apparaissent.
+- [ ] Cliquer sur chaque carte avec la souris et confirmer que la scène correspondante s'ouvre.
+- [ ] Vérifier que `BACK TO MAIN MENU` retourne à `MainMenu`.
 
-**Important :** la correction est enregistrée dans le dépôt, mais elle n'est pas considérée comme validée tant que Unity Editor n'a pas terminé la compilation sur l'ordinateur.
+**Important :** les scripts et les références sont enregistrés dans GitHub, mais l'apparence réelle et les transitions doivent encore être confirmées dans Unity Editor. Le clic souris est le premier test de l'interface ; l'interaction par rayons des contrôleurs VR reste à valider séparément.
 
-## 3. À construire ensuite
+## 3. À terminer après validation
 
-### Interface d'accueil
-- [ ] Créer la vraie interface visuelle de `MainMenu`.
-- [ ] Afficher cinq boutons d'expérience.
-- [ ] Ajouter un retour au menu dans chaque expérience.
+### Interface et VR
+- [ ] Ajuster la taille et la position du menu après observation dans Game View et dans le simulateur.
+- [ ] Connecter et tester l'interaction des contrôleurs VR avec le Canvas en utilisant une seule méthode Meta XR compatible.
+- [ ] Vérifier XR Rig / suivi de tête et OpenXR sur Android/Quest.
 
-### Navigation
-- [ ] Ajouter `ExperienceSceneRouter` à un objet de `MainMenu`.
-- [ ] Relier chaque bouton à la bonne méthode `OpenExperience01` … `OpenExperience05`.
-- [ ] Relier les boutons de retour à `ReturnToMainMenu`.
-- [ ] Tester les six transitions dans Unity Play Mode.
-
-### Réalité virtuelle
-- [ ] Vérifier le XR Origin / rig et le suivi de tête.
-- [ ] Vérifier OpenXR pour Android/Quest.
-- [ ] Tester le suivi et l'interaction avec Meta XR Simulator.
-- [ ] Valider que l'interface peut être utilisée en VR.
-
-### Contenu des cinq expériences
-- [ ] Choisir le contenu de chaque scène.
-- [ ] Importer uniquement les médias nécessaires.
-- [ ] Configurer la lecture 360° uniquement dans les scènes qui en ont besoin.
-- [ ] Préparer les scènes 3D interactives si elles sont retenues.
+### Contenu
+- [ ] Choisir le contenu des cinq expériences.
+- [ ] Importer les vidéos ou assets 3D nécessaires.
+- [ ] Configurer le contrôleur vidéo 360° uniquement pour les scènes vidéo.
+- [ ] Intégrer les scènes 3D interactives si elles sont choisies.
 
 ### Livraison
 - [ ] Tester un Build Android.
-- [ ] Vérifier la navigation et le contenu sur l'appareil cible.
-- [ ] Corriger les erreurs et préparer la démonstration.
+- [ ] Vérifier les cinq expériences sur l'appareil cible.
+- [ ] Préparer la démonstration finale.
 
-## 4. Où nous en sommes
+## 4. Prochaine action
 
-**État actuel : fondation du projet déposée, validation Unity locale en attente.**
-
-Le travail immédiat est la synchronisation GitHub Desktop puis la vérification de la Console Unity. Après cette validation, le chantier principal sera la création de l'interface d'accueil et le raccordement des cinq boutons.
+La prochaine étape est simple : récupérer le dernier commit, ouvrir `MainMenu` et vérifier que le menu se construit et que les cinq boutons changent de scène. Une fois cela confirmé, on s'occupe du pointeur VR et du contenu des expériences.
 
 Aucun lieu ou type de contenu n'est imposé aux cinq expériences.
