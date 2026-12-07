@@ -73,15 +73,22 @@ Le Target API du projet est réglé sur Auto dans les paramètres versionnés. N
 ### Experience03 — It
 
 - La source identifiée précédemment fait `3840 × 1080` (ratio 3.556:1).
-- Ce n'est pas le ratio habituel 2:1 d'une vidéo mono Equirectangular 360°.
-- Le code conserve maintenant le ratio source au lieu de l'étirer artificiellement.
-- [ ] Identifier sa projection exacte (180/360, mono/stéréo, SBS/OU ou autre) puis régler le matériau en conséquence.
+- La vidéo correspond à `360 | It` de BlackBoxTV ; les informations publiques du studio décrivent ses productions IT/VR comme étant filmées en 3D.
+- [x] Le matériau `Experience03_360Skybox` est maintenant réglé sur `Side by Side` (valeur 1), au lieu de `Mono`.
+- [ ] Tester le rendu dans le Simulator ; confirmer qu'une image correcte est affichée à chaque œil. Ne pas considérer ce réglage comme validé avant le test.
 
 ### Experience04 — BBC Spacewalk
 
 - La source identifiée précédemment fait `3840 × 1920` (ratio 2:1).
-- Cette dimension est compatible avec le format mono Equirectangular habituel, mais le ratio seul ne prouve pas la projection réelle.
-- [ ] Vérifier l'image panoramique et son orientation dans Simulator puis sur Quest.
+- La vidéo publique est présentée comme une expérience 360° ; le ratio 2:1 est compatible avec un panorama mono Equirectangular.
+- Son format stéréo exact n'est pas confirmé par les informations publiques consultées.
+- [ ] Garder le réglage actuel jusqu'à inspection d'une image source complète, puis vérifier l'image panoramique et son orientation dans Simulator puis sur Quest.
+
+### Experience06 — Granny VR
+
+- La source importée fait `3840 × 2048` (ratio 1.875:1), proche du ratio 2:1 habituel d'un panorama 360° mono.
+- Les informations publiques disponibles confirment un contenu VR 360°, mais ne permettent pas de confirmer la disposition des images stéréo.
+- [ ] Ne pas modifier le 3D Layout sans avoir inspecté une image source complète.
 
 ### Luminosité
 
