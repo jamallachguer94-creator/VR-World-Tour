@@ -105,6 +105,47 @@ public static class WorldTourProjectAudit
             "OK");
     }
 
+    private static void AuditRouterArray(
+        Scene scene,
+        string sceneName,
+        List<string> errors,
+        List<string> passed)
+    {
+        ExperienceSceneRouter[] routers = FindAll<ExperienceSceneRouter>(scene);
+        if (routers.Length == 0)
+        {
+            errors.Add(sceneName + " is missing ExperienceSceneRouter.");
+            return;
+        }
+
+        foreach (ExperienceSceneRouter router in routers)
+        {
+            SerializedObject serializedRouter = new SerializedObject(router);
+            SerializedProperty names = serializedRouter.FindProperty("experienceSceneNames");
+
+            if (names == null || names.arraySize != ExperienceNames.Length)
+            {
+                errors.Add(sceneName + " router must contain exactly seven experience scene names.");
+                continue;
+            }
+
+            bool matches = true;
+            for (int i = 0; i < ExperienceNames.Length; i++)
+            {
+                if (names.GetArrayElementAtIndex(i).stringValue != ExperienceNames[i])
+                {
+                    errors.Add(sceneName + " router entry " + i + " must be " + ExperienceNames[i] + ".");
+                    matches = false;
+                }
+            }
+
+            if (matches)
+            {
+                passed.Add(sceneName + " router contains all seven correct scene names.");
+            }
+        }
+    }
+
     private static void AuditBuildSettings(
         List<string> errors,
         List<string> warnings,
@@ -304,35 +345,7 @@ public static class WorldTourProjectAudit
             passed.Add("MainMenu Canvas retains its Meta XR Surface helper.");
         }
 
-        ExperienceSceneRouter router = FindAll<ExperienceSceneRouter>(scene).FirstOrDefault();
-        if (router == null)
-        {
-            errors.Add("MainMenu is missing ExperienceSceneRouter.");
-        }
-        else
-        {
-            SerializedObject serializedRouter = new SerializedObject(router);
-            SerializedProperty names = serializedRouter.FindProperty("experienceSceneNames");
-
-            if (names == null || names.arraySize != 7)
-            {
-                errors.Add("MainMenu router must contain exactly seven experience scene names.");
-            }
-            else
-            {
-                for (int i = 0; i < ExperienceNames.Length; i++)
-                {
-                    string configuredName = names.GetArrayElementAtIndex(i).stringValue;
-                    if (configuredName != ExperienceNames[i])
-                    {
-                        errors.Add("MainMenu router index " + i + " should be " + ExperienceNames[i] +
-                                   " but is " + configuredName + ".");
-                    }
-                }
-
-                passed.Add("MainMenu router contains the seven correct scene names.");
-            }
-        }
+        AuditRouterArray(scene, "MainMenu", errors, passed);
     }
 
     private static void AuditExperienceUI(
@@ -351,6 +364,8 @@ public static class WorldTourProjectAudit
         {
             passed.Add(sceneName + " has its return-button controller.");
         }
+
+        AuditRouterArray(scene, sceneName, errors, passed);
 
         Transform canvasTransform = FindTransform(scene, "Experience_ReturnCanvas");
         if (canvasTransform == null)

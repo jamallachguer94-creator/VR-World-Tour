@@ -74,22 +74,21 @@ public static class WorldTourSevenExperienceSetup
             EditorSceneManager.MarkSceneDirty(placeholder);
             EditorSceneManager.SaveScene(placeholder);
 
+            // Every scene contains a fallback router. Keep all serialized arrays in sync
+            // so whichever scene is used to start Play Mode can return to a working menu.
+            for (int i = 0; i < SceneNames.Length; i++)
+            {
+                string experiencePath = "Assets/Scenes/" + SceneNames[i] + ".unity";
+                ConfigureRouterInScene(experiencePath);
+            }
+
             Scene menuScene = EditorSceneManager.OpenScene(MainMenuScenePath, OpenSceneMode.Single);
             ExperienceSceneRouter router = menuScene.GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<ExperienceSceneRouter>(true))
                 .FirstOrDefault();
             if (router == null) throw new InvalidOperationException("ExperienceSceneRouter was not found in MainMenu.");
 
-            SerializedObject serializedRouter = new SerializedObject(router);
-            SerializedProperty names = serializedRouter.FindProperty("experienceSceneNames");
-            if (names == null) throw new InvalidOperationException("Router scene-name array was not found.");
-
-            names.arraySize = SceneNames.Length;
-            for (int i = 0; i < SceneNames.Length; i++)
-                names.GetArrayElementAtIndex(i).stringValue = SceneNames[i];
-
-            serializedRouter.ApplyModifiedProperties();
-            EditorUtility.SetDirty(router);
+            ConfigureRouter(router);
 
             MainMenuUIController menu = menuScene.GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<MainMenuUIController>(true))
@@ -129,6 +128,51 @@ public static class WorldTourSevenExperienceSetup
 
         EditorUtility.DisplayDialog("VR World Tour — seven experiences", message, "OK");
         Debug.Log(message);
+    }
+
+    private static void ConfigureRouterInScene(string scenePath)
+    {
+        if (!File.Exists(scenePath))
+        {
+            throw new FileNotFoundException("Experience scene not found while updating its router.", scenePath);
+        }
+
+        Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+        ExperienceSceneRouter[] routers = scene.GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<ExperienceSceneRouter>(true))
+            .ToArray();
+
+        if (routers.Length == 0)
+        {
+            throw new InvalidOperationException("No ExperienceSceneRouter was found in " + scenePath + ".");
+        }
+
+        for (int i = 0; i < routers.Length; i++)
+        {
+            ConfigureRouter(routers[i]);
+        }
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.SaveScene(scene);
+    }
+
+    private static void ConfigureRouter(ExperienceSceneRouter router)
+    {
+        SerializedObject serializedRouter = new SerializedObject(router);
+        SerializedProperty names = serializedRouter.FindProperty("experienceSceneNames");
+        if (names == null)
+        {
+            throw new InvalidOperationException("Router scene-name array was not found.");
+        }
+
+        names.arraySize = SceneNames.Length;
+        for (int i = 0; i < SceneNames.Length; i++)
+        {
+            names.GetArrayElementAtIndex(i).stringValue = SceneNames[i];
+        }
+
+        serializedRouter.ApplyModifiedProperties();
+        EditorUtility.SetDirty(router);
     }
 
     private static void UpdateBuildSettings()
