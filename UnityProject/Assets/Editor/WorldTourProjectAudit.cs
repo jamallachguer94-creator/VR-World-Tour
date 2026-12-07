@@ -572,12 +572,17 @@ public static class WorldTourProjectAudit
                 if (material.HasProperty("_Layout"))
                 {
                     float layout = material.GetFloat("_Layout");
+                    string layoutName = Mathf.Abs(layout) < 0.001f
+                        ? "Mono / None"
+                        : Mathf.Abs(layout - 1f) < 0.001f
+                            ? "Side by Side"
+                            : Mathf.Abs(layout - 2f) < 0.001f
+                                ? "Over Under"
+                                : "Unknown layout value";
+
                     passed.Add(
-                        sceneName + " skybox 3D Layout raw value: " +
-                        layout.ToString("0.###") +
-                        (Mathf.Abs(layout) < 0.001f
-                            ? " (Mono / None)."
-                            : " (non-zero; verify Side by Side vs Over Under in the Inspector)."));
+                        sceneName + " skybox 3D Layout: " + layoutName +
+                        " (raw value " + layout.ToString("0.###") + ").");
                 }
 
                 if (Mathf.Abs(material.GetFloat("_Exposure") - 0.5f) > 0.01f)
