@@ -70,25 +70,25 @@ Le Target API du projet est réglé sur Auto dans les paramètres versionnés. N
 - [ ] Rejouer l'audit dans l'Editor Unity après synchronisation de GitHub ; le dépôt ne peut pas confirmer à distance le contenu exact des MP4 ignorés par Git, la compilation locale ou le rendu dans le casque.
 
 
-### Experience03 — It
+### Remplacement des trois sources problématiques — 7 décembre 2026
 
-- La source identifiée précédemment fait `3840 × 1080` (ratio 3.556:1).
-- La vidéo correspond à `360 | It` de BlackBoxTV ; les informations publiques du studio décrivent ses productions IT/VR comme étant filmées en 3D.
-- [x] Le matériau `Experience03_360Skybox` est maintenant réglé sur `Side by Side` (valeur 1), au lieu de `Mono`.
-- [ ] Tester le rendu dans le Simulator ; confirmer qu'une image correcte est affichée à chaque œil. Ne pas considérer ce réglage comme validé avant le test.
+Les trois clips suivants ont été sélectionnés à partir de sources 360° documentées et leurs mappings sont maintenant configurés dans le code :
 
-### Experience04 — BBC Spacewalk
+- `Experience03` : **Virtual Plant Cell — Cell Explore** (Plant Energy Biology, CC BY 3.0).
+- `Experience04` : **Earth 360 — The Call of Science** (NASA/JPL, marqué domaine public sur Wikimedia Commons).
+- `Experience06` : **Anıtkabir 360° panorama** (360TR, CC BY 3.0).
 
-- La source identifiée précédemment fait `3840 × 1920` (ratio 2:1).
-- La vidéo publique est présentée comme une expérience 360° ; le ratio 2:1 est compatible avec un panorama mono Equirectangular.
-- Son format stéréo exact n'est pas confirmé par les informations publiques consultées.
-- [ ] Garder le réglage actuel jusqu'à inspection d'une image source complète, puis vérifier l'image panoramique et son orientation dans Simulator puis sur Quest.
+Les cartes du menu ont été renommées et les trois jetons de recherche des VideoClips ont été mis à jour. Le matériau Experience03 revient à Mono / None pour la nouvelle source 360 non annoncée comme stéréoscopique.
 
-### Experience06 — Granny VR
+**À faire localement avant de considérer le remplacement terminé :**
+- [ ] Télécharger les trois sources depuis les pages Wikimedia listées dans `docs/VIDEO_CREDITS.md`.
+- [ ] Convertir les fichiers WebM VP9/Opus en MP4/H.264 et garder le format 360° original ; ne pas recadrer ou étirer.
+- [ ] Enregistrer les fichiers sous les trois noms exacts indiqués dans le README, dans `Assets/VRWorldTour/Media/360Videos`.
+- [ ] Lancer `Repair Audio Import for All 360 Videos`, puis `Configure 360 Video Players in 6 Populated Scenes`.
+- [ ] Lancer l'audit et tester Experience03, Experience04 et Experience06 dans Meta XR Simulator.
+- [ ] Vérifier l'attribution des sources dans la livraison.
 
-- La source importée fait `3840 × 2048` (ratio 1.875:1), proche du ratio 2:1 habituel d'un panorama 360° mono.
-- Les informations publiques disponibles confirment un contenu VR 360°, mais ne permettent pas de confirmer la disposition des images stéréo.
-- [ ] Ne pas modifier le 3D Layout sans avoir inspecté une image source complète.
+Les vidéos sont ignorées par Git : le code et les crédits sont dans le dépôt, mais les fichiers MP4 doivent être présents localement. Les détails de licence et les crédits figurent dans `docs/VIDEO_CREDITS.md`.
 
 ### Luminosité
 
