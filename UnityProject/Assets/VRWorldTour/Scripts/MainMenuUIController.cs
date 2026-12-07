@@ -29,10 +29,10 @@ public sealed class MainMenuUIController : MonoBehaviour
     {
         "NASA SPACEWALK",
         "SWISS TRAIN",
-        "IT 360",
-        "BBC SPACEWALK",
+        "VIRTUAL PLANT CELL",
+        "EARTH 360 EXPLORER",
         "KRUSTY KRAB",
-        "GRANNY VR",
+        "ANITKABIR 360",
         "COMING SOON"
     };
 
