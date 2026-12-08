@@ -1224,7 +1224,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             new Vector3(1.25f, 0.18f, 0.52f), trim);
     }
 
-    private static void CreateBlock(
+    private static GameObject CreateBlock(
         Transform parent,
         string objectName,
         Vector3 localPosition,
@@ -1238,6 +1238,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         block.transform.localScale = localScale;
         block.GetComponent<Renderer>().sharedMaterial = material;
         UnityEngine.Object.DestroyImmediate(block.GetComponent<Collider>());
+        return block;
     }
 
     private static void BuildPortalEnergy(
@@ -1316,17 +1317,18 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         titleObject.transform.SetParent(portalRoot, false);
         titleObject.transform.localPosition = new Vector3(
             0f,
-            modelHeight + 0.30f,
+            modelHeight + 0.18f,
             modelDepth * 0.5f + 0.16f);
-        titleObject.transform.localRotation = Quaternion.identity;
+        // TextMesh's front face points back toward the inward-facing player.
+        titleObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
         TextMesh title = titleObject.AddComponent<TextMesh>();
         title.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         title.text = PortalDisplayNames[index];
         title.anchor = TextAnchor.MiddleCenter;
         title.alignment = TextAlignment.Center;
-        title.fontSize = 140;
-        title.characterSize = 0.085f;
+        title.fontSize = 76;
+        title.characterSize = 0.045f;
         title.fontStyle = FontStyle.Bold;
         title.color = accent;
         title.richText = false;
@@ -1343,8 +1345,8 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         GameObject underline = GameObject.CreatePrimitive(PrimitiveType.Cube);
         underline.name = "Title_Accent_Underline";
         underline.transform.SetParent(titleObject.transform, false);
-        underline.transform.localPosition = new Vector3(0f, -0.20f, 0f);
-        underline.transform.localScale = new Vector3(1.15f, 0.025f, 0.025f);
+        underline.transform.localPosition = new Vector3(0f, -0.11f, 0f);
+        underline.transform.localScale = new Vector3(0.62f, 0.012f, 0.012f);
         Renderer underlineRenderer = underline.GetComponent<Renderer>();
         if (underlineRenderer != null)
         {
@@ -1381,16 +1383,23 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         float paperY = Mathf.Clamp(modelHeight * 0.52f, 1.25f, 1.85f);
         float paperZ = modelDepth * 0.5f + 0.12f;
 
-        // Create a thin dark edge behind a warm parchment panel.
-        CreateBlock(
-            portalRoot,
+        // The card is dormant until the controller ray enters its invisible
+        // interaction surface. Its renderers are enabled only during hover.
+        GameObject infoCardRoot = new GameObject("Information_Card_Group");
+        infoCardRoot.transform.SetParent(portalRoot, false);
+        infoCardRoot.transform.localPosition = Vector3.zero;
+        infoCardRoot.transform.localRotation = Quaternion.identity;
+        infoCardRoot.transform.localScale = Vector3.one * 0.94f;
+
+        GameObject paperShadow = CreateBlock(
+            infoCardRoot.transform,
             "Description_Paper_Shadow",
             new Vector3(paperX, paperY, paperZ - 0.07f),
             new Vector3(paperWidth + 0.10f, paperHeight + 0.10f, 0.10f),
             paperEdgeMaterial);
 
-        CreateBlock(
-            portalRoot,
+        GameObject paper = CreateBlock(
+            infoCardRoot.transform,
             "Description_Paper",
             new Vector3(paperX, paperY, paperZ),
             new Vector3(paperWidth, paperHeight, 0.055f),
@@ -1401,10 +1410,11 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             typeof(RectTransform),
             typeof(Canvas),
             typeof(CanvasScaler),
-            typeof(GraphicRaycaster));
+            typeof(GraphicRaycaster),
+            typeof(CanvasGroup));
 
         RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
-        canvasRect.SetParent(portalRoot, false);
+        canvasRect.SetParent(infoCardRoot.transform, false);
         canvasRect.localPosition = new Vector3(paperX, paperY, paperZ + 0.04f);
         canvasRect.localRotation = Quaternion.Euler(0f, 0f, -1.1f);
         canvasRect.localScale = Vector3.one * 0.0021f;
@@ -1414,6 +1424,11 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = viewCamera;
         canvas.sortingOrder = 50;
+
+        CanvasGroup cardGroup = canvasObject.GetComponent<CanvasGroup>();
+        cardGroup.alpha = 0f;
+        cardGroup.interactable = true;
+        cardGroup.blocksRaycasts = true;
 
         CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
@@ -1434,25 +1449,26 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         buttonRect.offsetMax = Vector2.zero;
 
         Image background = buttonObject.GetComponent<Image>();
-        background.color = new Color(0.88f, 0.81f, 0.67f, 1f);
+        // Nearly invisible but still raycastable while the paper is hidden.
+        background.color = new Color(0.88f, 0.81f, 0.67f, 0.001f);
         background.raycastTarget = true;
 
         Button button = buttonObject.GetComponent<Button>();
         button.targetGraphic = background;
-        button.transition = Selectable.Transition.ColorTint;
+        button.transition = Selectable.Transition.None;
         button.navigation = new Navigation { mode = Navigation.Mode.None };
-
-        ColorBlock colors = button.colors;
-        colors.normalColor = Color.white;
-        colors.highlightedColor = Color.Lerp(accent, Color.white, 0.70f);
-        colors.pressedColor = Color.Lerp(accent, Color.black, 0.20f);
-        colors.selectedColor = colors.highlightedColor;
-        colors.fadeDuration = 0.16f;
-        button.colors = colors;
 
         WorldTourPortalButton portalButton = buttonObject.AddComponent<WorldTourPortalButton>();
         portalButton.experienceIndex = index;
         portalButton.portalVisual = visual;
+        portalButton.informationCanvasGroup = cardGroup;
+        portalButton.informationCardRoot = infoCardRoot.transform;
+        portalButton.informationPanelRenderers = new Renderer[]
+        {
+            paperShadow.GetComponent<Renderer>(),
+            paper.GetComponent<Renderer>()
+        };
+        portalButton.informationFadeDuration = 0.24f;
 
         // Paper heading and editable placeholder copy.
         CreateLabel(buttonRect, "PaperNumber", "FIELD NOTES  /  " + (index + 1).ToString("00"),
@@ -1471,29 +1487,41 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             new Vector2(0f, 42f), new Vector2(590f, 270f), 25,
             new Color(0.20f, 0.16f, 0.12f), FontStyle.Normal);
 
-        CreateLabel(buttonRect, "PaperFooter", "POINT HERE TO ENTER",
+        CreateLabel(buttonRect, "PaperFooter", "PRESS TRIGGER TO ENTER",
             new Vector2(0f, -322f), new Vector2(630f, 48f), 21,
             new Color(0.33f, 0.24f, 0.16f), FontStyle.Bold);
 
-        // A tiny colored seal ties the paper card to its portal.
-        GameObject seal = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        seal.name = "Paper_Color_Seal";
-        seal.transform.SetParent(portalRoot, false);
-        seal.transform.localPosition = new Vector3(
-            paperX + paperWidth * 0.34f,
-            paperY + paperHeight * 0.42f,
-            paperZ + 0.075f);
-        seal.transform.localScale = Vector3.one * 0.13f;
-        Renderer sealRenderer = seal.GetComponent<Renderer>();
-        if (sealRenderer != null)
+        // A persistent small cue tells the visitor where to aim for the notes.
+        GameObject hintObject = new GameObject("Info_Hover_Hint");
+        hintObject.transform.SetParent(portalRoot, false);
+        hintObject.transform.localPosition = new Vector3(
+            paperX,
+            paperY - paperHeight * 0.5f - 0.16f,
+            paperZ + 0.10f);
+        hintObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+        TextMesh hint = hintObject.AddComponent<TextMesh>();
+        hint.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        hint.text = "AIM HERE  •  INFO";
+        hint.anchor = TextAnchor.MiddleCenter;
+        hint.alignment = TextAlignment.Center;
+        hint.fontSize = 52;
+        hint.characterSize = 0.027f;
+        hint.fontStyle = FontStyle.Bold;
+        hint.color = Color.Lerp(accent, Color.white, 0.24f);
+        hint.richText = false;
+
+        MeshRenderer hintRenderer = hintObject.GetComponent<MeshRenderer>();
+        if (hintRenderer != null)
         {
-            sealRenderer.sharedMaterial = GetTitleAccentMaterial(accent);
+            hintRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            hintRenderer.receiveShadows = false;
         }
-        UnityEngine.Object.DestroyImmediate(seal.GetComponent<Collider>());
 
         if (rayInteractionTemplate != null)
         {
-            // Clone the complete Meta wrapper, not only its child Surface.
+            // Clone the full Meta wrapper. Its invisible canvas plane remains
+            // active and raycastable while the visual card fades in and out.
             GameObject interactionRoot = UnityEngine.Object.Instantiate(
                 rayInteractionTemplate, canvasRect, false);
             interactionRoot.name = "ISDK_RayCanvasInteraction";
