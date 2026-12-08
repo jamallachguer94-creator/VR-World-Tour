@@ -19,6 +19,7 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
     public CanvasGroup informationCanvasGroup;
     public Transform informationCardRoot;
     public Renderer[] informationPanelRenderers;
+    public Renderer informationHintRenderer;
     [Min(0.05f)] public float informationFadeDuration = 0.24f;
 
     private Button button;
@@ -45,6 +46,10 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
         }
 
         SetPanelRenderers(false);
+        if (informationHintRenderer != null)
+        {
+            informationHintRenderer.enabled = true;
+        }
 
         if (informationCardRoot != null)
         {
@@ -87,6 +92,11 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
 
     private void SetInformationVisible(bool visible)
     {
+        if (informationHintRenderer != null)
+        {
+            informationHintRenderer.enabled = !visible;
+        }
+
         if (informationRoutine != null)
         {
             StopCoroutine(informationRoutine);
