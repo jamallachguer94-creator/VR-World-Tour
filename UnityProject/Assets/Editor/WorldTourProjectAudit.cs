@@ -33,6 +33,12 @@ public static class WorldTourProjectAudit
         "Experience05", "Experience06", "Experience07"
     };
 
+    private static readonly string[] ExpectedVideoTokens =
+    {
+        "nasa", "nxvqgq7vsns", "3v15ib3pc94", "hedzv7d4cbq",
+        "msi5vfpm mse", "w4vpgzjixui", "anitkabir360"
+    };
+
     [MenuItem("VR World Tour/Audit Seven-Experience Project")]
     public static void RunAudit()
     {
@@ -53,11 +59,14 @@ public static class WorldTourProjectAudit
 
             AuditScene("MainMenu", true, errors, warnings, passed);
 
-            foreach (string experienceName in ExperienceNames)
+            for (int i = 0; i < ExperienceNames.Length; i++)
             {
-                bool hasVideo = PopulatedVideoExperiences.Contains(experienceName);
+                bool hasVideo = PopulatedVideoExperiences.Contains(ExperienceNames[i]);
+                string expectedToken = hasVideo ? ExpectedVideoTokens[i] : null;
 
-                AuditScene(experienceName, false, errors, warnings, passed, hasVideo);
+                AuditScene(
+                    ExperienceNames[i], false, errors, warnings, passed,
+                    hasVideo, expectedToken);
             }
         }
         finally
@@ -69,6 +78,7 @@ public static class WorldTourProjectAudit
         List<string> videoDiagnostics = passed
             .Where(item =>
                 item.Contains("source dimensions:") ||
+                item.Contains("source frame rate:") ||
                 item.Contains("skybox Mapping") ||
                 item.Contains("skybox Image Type") ||
                 item.Contains("skybox 3D Layout:") ||
@@ -230,7 +240,8 @@ public static class WorldTourProjectAudit
         List<string> errors,
         List<string> warnings,
         List<string> passed,
-        bool expectsVideo = false)
+        bool expectsVideo = false,
+        string expectedVideoToken = null)
     {
         string scenePath = SceneFolder + "/" + sceneName + ".unity";
         if (!File.Exists(scenePath))
@@ -287,7 +298,9 @@ public static class WorldTourProjectAudit
 
         if (expectsVideo)
         {
-            AuditVideoScene(sceneName, players, controllers, errors, warnings, passed);
+            AuditVideoScene(
+                sceneName, players, controllers, errors, warnings, passed,
+                expectedVideoToken);
         }
         else if (players.Length > 0 || controllers.Length > 0)
         {
@@ -496,7 +509,8 @@ public static class WorldTourProjectAudit
         Video360ExperienceController[] controllers,
         List<string> errors,
         List<string> warnings,
-        List<string> passed)
+        List<string> passed,
+        string expectedVideoToken)
     {
         if (players.Length != 1)
         {
@@ -517,6 +531,26 @@ public static class WorldTourProjectAudit
         }
         else
         {
+            string clipPath = AssetDatabase.GetAssetPath(player.clip);
+            string normalizedClipName = Path.GetFileNameWithoutExtension(clipPath)
+                .Replace(" ", "")
+                .ToLowerInvariant();
+            string normalizedExpectedToken = (expectedVideoToken ?? string.Empty)
+                .Replace(" ", "")
+                .ToLowerInvariant();
+
+            if (!string.IsNullOrEmpty(normalizedExpectedToken) &&
+                !normalizedClipName.Contains(normalizedExpectedToken))
+            {
+                errors.Add(
+                    sceneName + " has clip '" + Path.GetFileName(clipPath) +
+                    "', but the expected file token is '" + expectedVideoToken + "'.");
+            }
+            else
+            {
+                passed.Add(sceneName + " is assigned to its expected source video.");
+            }
+
             if (player.clip.audioTrackCount == 0)
             {
                 errors.Add(sceneName + " VideoClip has no imported audio track.");
@@ -532,6 +566,10 @@ public static class WorldTourProjectAudit
                 passed.Add(
                     sceneName + " source dimensions: " + player.clip.width + "x" +
                     player.clip.height + " (aspect " + aspect.ToString("0.###") + ").");
+                passed.Add(
+                    sceneName + " source frame rate: " +
+                    player.clip.frameRate.ToString("0.##") + " fps; audio tracks: " +
+                    player.clip.audioTrackCount + ".");
 
                 if (Mathf.Abs(aspect - 2f) > 0.03f)
                 {
