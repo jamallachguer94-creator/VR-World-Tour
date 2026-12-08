@@ -56,7 +56,23 @@ Seven unoptimized copies of a 48.5k-triangle model represent about **339,500 vis
 7. Click **Generate Hub** and save the scene when prompted.
 8. Enter Play Mode and check the hub from the player start position.
 
+Start with **Auto Fit Portal Height** enabled and **Target Portal Height = 3.2 m**. The generator reads the visible renderers in the imported GLB, scales the gate to the target height, centers its visible bounds over the portal anchor and aligns the bottom of the model with the floor. The original GLB root rotation and scale are retained as the starting transform.
+
 You can leave **Portal Prefab** empty to generate temporary stone-frame placeholders while arranging the scene.
+
+### Enclosed animated auditorium
+
+No extra environment asset is required. The editor tool generates the room shell and its ceiling visuals locally:
+
+- A lower cylindrical wall joins a hemispherical roof, making the hub visually enclosed instead of leaving the sky exposed.
+- The roof is visible from inside because the generated mesh faces inward.
+- A procedural LED-style texture scrolls slowly across the ceiling.
+- Two layers of cyan/violet latitude, meridian and wall projection lines drift in opposite directions and pulse gently.
+- Luminous floor rings and perimeter pilasters complete the auditorium.
+
+The style takes inspiration from the wraparound LED display concept of the Las Vegas Sphere, but it is an original procedural Unity environment rather than a copy of its architecture or display content.
+
+The generated PNG texture, dome mesh and materials are saved under `Assets/VRWorldTour/Generated/` and are created locally by the wizard.
 
 ## Controls
 
@@ -77,7 +93,7 @@ Test on the Meta Quest headset after testing in Meta XR Simulator. Confirm that 
 
 ## Current scope and limitations
 
-This branch adds the hub generator, the portal visuals, plaque selection and hub joystick locomotion. It does **not** yet implement a polished fade-through-portal transition or a teleport animation between scenes. Destination selection currently uses the project's existing `ExperienceSceneRouter` scene-loading behavior. Those transition effects should be added and tested as a separate step after the hub layout and controller interactions are confirmed.
+This branch adds the hub generator, the portal visuals, plaque selection, hub joystick locomotion and the enclosed animated auditorium. It does **not** yet implement a polished fade-through-portal transition or a teleport animation between scenes. Destination selection currently uses the project's existing `ExperienceSceneRouter` scene-loading behavior. Those transition effects should be added and tested as a separate step after the hub layout and controller interactions are confirmed.
 
 ## Asset attribution
 
