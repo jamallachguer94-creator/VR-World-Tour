@@ -137,7 +137,6 @@ public sealed class WorldTourAmbientMusic : MonoBehaviour
             false);
 
         clip.SetData(samples, 0);
-        clip.wrapMode = AudioWrapMode.Loop;
         return clip;
     }
 
