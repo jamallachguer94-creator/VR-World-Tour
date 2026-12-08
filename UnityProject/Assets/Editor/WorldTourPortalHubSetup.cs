@@ -1487,7 +1487,6 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             paperShadow.GetComponent<Renderer>(),
             paper.GetComponent<Renderer>()
         };
-        portalButton.informationHintRenderer = hintObject.GetComponent<MeshRenderer>();
         portalButton.informationFadeDuration = 0.24f;
 
         // Paper heading and editable placeholder copy.
@@ -1537,6 +1536,8 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             hintRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             hintRenderer.receiveShadows = false;
         }
+
+        portalButton.informationHintRenderer = hintRenderer;
 
         if (rayInteractionTemplate != null)
         {
