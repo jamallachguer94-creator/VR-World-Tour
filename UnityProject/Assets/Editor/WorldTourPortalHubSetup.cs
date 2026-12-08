@@ -1410,13 +1410,6 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         infoCardRoot.transform.localRotation = Quaternion.identity;
         infoCardRoot.transform.localScale = Vector3.one * 0.94f;
 
-        // This invisible physical plate prevents the teleport ray from passing
-        // through the hidden info hotspot and teleporting while the same trigger
-        // is being used to select a destination card.
-        BoxCollider infoRayBlocker = infoCardRoot.AddComponent<BoxCollider>();
-        infoRayBlocker.center = new Vector3(paperX, paperY, paperZ);
-        infoRayBlocker.size = new Vector3(paperWidth + 0.12f, paperHeight + 0.12f, 0.18f);
-
         GameObject paperShadow = CreateBlock(
             infoCardRoot.transform,
             "Description_Paper_Shadow",
