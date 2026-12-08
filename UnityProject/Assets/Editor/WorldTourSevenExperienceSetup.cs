@@ -63,7 +63,10 @@ public static class WorldTourSevenExperienceSetup
             // have had their player removed when this scene was a Coming Soon slot.
             // Restore the player from Experience05 if it is missing; the seven-video
             // setup tool will replace the copied clip/material with Anitkabir360.
-            EnsureVideoPlayerInScene(AddedScenePaths[1]);
+            for (int i = 0; i < AddedScenePaths.Length; i++)
+            {
+                EnsureVideoPlayerInScene(AddedScenePaths[i]);
+            }
 
             // Every scene contains a fallback router. Keep all serialized arrays in sync
             // so whichever scene is used to start Play Mode can return to a working menu.
