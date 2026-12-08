@@ -10,13 +10,14 @@ The editor tool:
 - Replaces the head-locked seven-card menu with seven world-anchored portal locations.
 - Builds a circular stone platform, a central floor design, seven approach paths and simple perimeter columns.
 - Places seven portals across a wider 168-degree forward arc with more space between stations and longer approach paths.
-- Adds a raised 3D destination title above each gate.
-- Adds a warm parchment-style information card beside each gate with a temporary destination number, editable placeholder description and controller-select action.
+- Adds a smaller, inward-facing 3D destination title above each gate.
+- Adds a parchment-style information card beside each gate. Its paper and text stay hidden until the controller ray reaches the small `AIM HERE • INFO` hotspot, then fade in smoothly. The same card is the controller-select action.
 - Adds a larger animated elliptical energy halo in a unique color for each portal; rings rotate slowly, pulse gently and brighten on controller hover.
 - Reuses the existing Meta Interaction SDK Canvas `Surface` helper for controller-ray selection.
 - Connects each plaque to `Experience01` through `Experience07`.
-- Adds Quest controller locomotion (left stick) and snap turning (right stick).
-- Adds desktop Play Mode preview controls: WASD movement, Shift sprint, and hold the right mouse button to look around with the mouse.
+- Adds Quest controller locomotion (left stick), snap turning (right stick) and right-controller ray teleport to floor positions.
+- Adds a five-second minimum portal transition between the hub and each destination, loading the scene and preparing its 360 video behind the fade before revealing playback.
+- Adds desktop Play Mode preview controls: WASD movement, Shift sprint, hold right mouse to look, and left-click to teleport toward the Game view centre.
 - Adds an original generated ambient music loop (soft sustained chords and sparse chimes); no music download is required.
 
 The generator is rerunnable: it removes its previous `VRWorldTour_PortalHub` and replaces it. It also removes the old menu canvas only after cloning its Meta `Surface` helper into the seven new plaques.
@@ -66,7 +67,7 @@ You can leave **Portal Prefab** empty to generate temporary stone-frame placehol
 
 ### Gate labels and parchment description cards
 
-Every portal gets a raised 3D TextMesh title above the frame and a warm parchment-style panel beside it. The panel contains a temporary field-note number, a short editable placeholder description and a `POINT HERE TO ENTER` footer. The panel is also the controller-ray-selectable Button for opening that destination. The visible placeholder labels are `DESTINATION 01` through `DESTINATION 07`; replace the `PortalDisplayNames` and `WorldDescriptions` arrays in `WorldTourPortalHubSetup.cs` when the final copy is ready.
+Every portal gets a smaller, inward-facing 3D TextMesh title above the frame. The title is visible at all times. Beside it is a parchment-style panel containing a temporary field-note number, a short editable placeholder description and a `PRESS TRIGGER TO ENTER` footer. The parchment and its copy are hidden by default; point the controller ray at the small `AIM HERE • INFO` cue beside the gate and the card softly fades in. The card remains raycastable while hidden, and pressing the controller trigger opens that destination. The labels are `DESTINATION 01` through `DESTINATION 07`; replace the `PortalDisplayNames` and `WorldDescriptions` arrays in `WorldTourPortalHubSetup.cs` when the final copy is ready.
 
 The seven gates use different accent colors (blue, green, coral, cyan, orange, violet and gold). Their elliptical line halos are sized from the imported model bounds, slowly rotate, pulse and brighten when the controller ray hovers over the paper card.
 
@@ -101,14 +102,39 @@ The desktop look controls only run in the Unity Editor while the application is 
 
 - **Left controller thumbstick:** smooth movement around the hub.
 - **Right controller thumbstick left/right:** snap turn.
-- **Point at a portal plaque and press the controller select/trigger:** open that destination.
-- The `WorldTourHubLocomotion` component can be disabled on `OVRCameraRig` to make the hub stationary. Its speed, dead zone and turning angle are exposed in the Inspector.
+- **Right controller ray + trigger:** aim at the floor to show the cyan landing marker, then press the trigger to teleport. The ray only accepts upward-facing floor surfaces; walls and the roof block teleporting.
+- **Controller ray over `AIM HERE • INFO`:** reveal the parchment card. Press the trigger while aiming at the card to enter that destination.
+- `WorldTourHubLocomotion` controls smooth movement and turning; `WorldTourHubTeleport` controls ray teleport. Both are attached to `OVRCameraRig` by the hub generator.
+
+### In desktop Play Mode
+
+- **W / A / S / D:** move; **Left Shift:** sprint.
+- **Hold right mouse and move:** look around.
+- **Left-click:** teleport toward the centre of the Game view, if the centre ray hits the floor.
 
 ### Ambient music
 
 The generator adds `WorldTourAmbientMusic` and an `AudioSource` to the hub root. The script synthesizes a gentle 24-second ambient loop at runtime using warm sustained chords and sparse bell-like notes. The source is 2D (non-spatial) so it remains evenly audible as the player moves around the room. Volume is adjustable on the `WorldTourAmbientMusic` component in the Inspector. No external music file is needed.
 
-Movement is only enabled in the 3D hub. The 360 video scenes remain fixed-position video experiences: users can look around, but the video does not contain a walkable 3D reconstruction of the filmed location.
+Movement and teleporting are only enabled in the 3D hub. The 360 video scenes remain fixed-position video experiences: users can look around, but the video does not contain a walkable 3D reconstruction of the filmed location.
+
+### Gate-to-video mapping and transition
+
+Each gate has an index from 0 to 6. The router maps those indices in order to `Experience01` through `Experience07`, with one scene/video player per gate:
+
+| Gate | Destination scene | Configured video |
+|---|---|---|
+| 01 | `Experience01` | NASA — Astronaut Training / Space Walk |
+| 02 | `Experience02` | Luzern–Interlaken Express |
+| 03 | `Experience03` | 360 It |
+| 04 | `Experience04` | BBC 360° VR Spacewalk |
+| 05 | `Experience05` | SpongeBob — Krusty Krab |
+| 06 | `Experience06` | Granny VR 360 |
+| 07 | `Experience07` | Anitkabir 360 |
+
+These scene/video assignments are defined by `ExperienceSceneRouter` and `WorldTour360VideoSceneSetup`. Make sure all seven clips are imported and all seven experience scenes are present in the active Build Profile.
+
+When a gate is selected, its halo pulses and a full-screen portal overlay begins. Unity fades to black, loads the assigned scene, asks `Video360ExperienceController` to prepare that scene's own clip, starts playback when preparation completes, then fades into the panoramic view. The transition lasts at least five seconds; it can take longer if a large video needs more time to prepare. If a scene's video is missing or fails to prepare, Unity logs an error rather than pretending the video is ready.
 
 ## Controller interaction troubleshooting
 
@@ -130,7 +156,7 @@ Test on the Meta Quest headset after testing in Meta XR Simulator. Confirm that 
 
 ## Current scope and limitations
 
-This branch adds the hub generator, the portal visuals, plaque selection, hub joystick locomotion and the enclosed animated auditorium. It does **not** yet implement a polished fade-through-portal transition or a teleport animation between scenes. Destination selection currently uses the project's existing `ExperienceSceneRouter` scene-loading behavior. Those transition effects should be added and tested as a separate step after the hub layout and controller interactions are confirmed.
+This branch adds the hub generator, inward-facing 3D titles, hover-revealed parchment cards, distinct portal halos, right-controller floor teleport, desktop preview controls, original ambient music and a five-second-minimum scene/video transition. Unity compilation, Quest ray interaction, teleport behaviour, video preparation and headset performance still need local testing.
 
 ## Asset attribution
 
