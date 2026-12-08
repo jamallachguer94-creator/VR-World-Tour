@@ -117,13 +117,20 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         }
 
         GameObject oldCanvas = FindRootObject(scene, MenuCanvasName);
-        GameObject surfaceTemplate = null;
+        GameObject rayInteractionTemplate = null;
         if (oldCanvas != null)
         {
-            Transform surface = oldCanvas.transform.Find("Surface");
-            if (surface != null)
+            // The actual Meta Interaction SDK wrapper is nested below the
+            // menu Canvas; its child named "Surface" is not a direct Canvas child.
+            Transform[] descendants = oldCanvas.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < descendants.Length; i++)
             {
-                surfaceTemplate = surface.gameObject;
+                if (descendants[i] != null &&
+                    descendants[i].name == "ISDK_RayCanvasInteraction")
+                {
+                    rayInteractionTemplate = descendants[i].gameObject;
+                    break;
+                }
             }
         }
 
@@ -216,7 +223,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
                 hubRoot.transform,
                 i,
                 centerEyeCamera,
-                surfaceTemplate,
+                rayInteractionTemplate,
                 stoneMaterial,
                 trimMaterial,
                 glowMaterial);
@@ -999,7 +1006,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         Transform hub,
         int index,
         Camera centerEyeCamera,
-        GameObject surfaceTemplate,
+        GameObject rayInteractionTemplate,
         Material stone,
         Material trim,
         Material glowMaterial)
@@ -1085,7 +1092,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             portalRoot.transform,
             index,
             centerEyeCamera,
-            surfaceTemplate,
+            rayInteractionTemplate,
             visual,
             WorldColors[index]);
     }
@@ -1207,7 +1214,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         Transform portalRoot,
         int index,
         Camera viewCamera,
-        GameObject surfaceTemplate,
+        GameObject rayInteractionTemplate,
         WorldTourPortalVisual visual,
         Color accent)
     {
@@ -1277,28 +1284,93 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             new Vector2(0f, -66f), new Vector2(600f, 36f), 16,
             new Color(0.72f, 0.82f, 0.9f), FontStyle.Bold);
 
-        if (surfaceTemplate != null)
+        if (rayInteractionTemplate != null)
         {
-            GameObject surface = UnityEngine.Object.Instantiate(surfaceTemplate, canvasRect, false);
-            surface.name = "Surface";
+            // Clone the complete Meta wrapper, not only its child Surface.
+            // PointableCanvas, PointableCanvasElement and PlaneSurface form
+            // one connected interaction setup in the original MainMenu scene.
+            GameObject interactionRoot = UnityEngine.Object.Instantiate(
+                rayInteractionTemplate, canvasRect, false);
+            interactionRoot.name = "ISDK_RayCanvasInteraction";
 
-            RectTransform surfaceRect = surface.GetComponent<RectTransform>();
-            if (surfaceRect != null)
+            RectTransform interactionRect = interactionRoot.GetComponent<RectTransform>();
+            if (interactionRect != null)
             {
-                surfaceRect.anchorMin = Vector2.zero;
-                surfaceRect.anchorMax = Vector2.one;
-                surfaceRect.offsetMin = Vector2.zero;
-                surfaceRect.offsetMax = Vector2.zero;
-                surfaceRect.localPosition = Vector3.zero;
+                interactionRect.anchorMin = Vector2.zero;
+                interactionRect.anchorMax = Vector2.one;
+                interactionRect.offsetMin = Vector2.zero;
+                interactionRect.offsetMax = Vector2.zero;
+                interactionRect.anchoredPosition = Vector2.zero;
+                interactionRect.localPosition = Vector3.zero;
+                interactionRect.localRotation = Quaternion.identity;
+                interactionRect.localScale = Vector3.one;
             }
 
-            ResizeMetaSurface(surface, canvasRect.sizeDelta);
+            RewireMetaCanvasReference(interactionRoot, canvas);
+
+            Transform surfaceTransform = FindDescendant(interactionRoot.transform, "Surface");
+            if (surfaceTransform != null)
+            {
+                ResizeMetaSurface(surfaceTransform.gameObject, canvasRect.sizeDelta);
+            }
+            else
+            {
+                Debug.LogError(
+                    "The cloned Meta Interaction SDK wrapper has no child named Surface.",
+                    interactionRoot);
+            }
         }
         else
         {
-            Debug.LogWarning(
-                "Meta Ray Canvas Surface template was not found. Run Interaction SDK > Add Ray Interaction to Canvas for each generated plaque.",
+            Debug.LogError(
+                "The original MainMenu has no ISDK_RayCanvasInteraction helper. " +
+                "The generated plaques are visible but won't receive Meta controller rays.",
                 canvasObject);
+        }
+    }
+
+    private static Transform FindDescendant(Transform parent, string objectName)
+    {
+        if (parent == null)
+        {
+            return null;
+        }
+
+        Transform[] descendants = parent.GetComponentsInChildren<Transform>(true);
+        for (int i = 0; i < descendants.Length; i++)
+        {
+            if (descendants[i] != null && descendants[i].name == objectName)
+            {
+                return descendants[i];
+            }
+        }
+
+        return null;
+    }
+
+    private static void RewireMetaCanvasReference(GameObject interactionRoot, Canvas targetCanvas)
+    {
+        MonoBehaviour[] components = interactionRoot.GetComponentsInChildren<MonoBehaviour>(true);
+        for (int i = 0; i < components.Length; i++)
+        {
+            MonoBehaviour component = components[i];
+            if (component == null)
+            {
+                continue;
+            }
+
+            SerializedObject serialized = new SerializedObject(component);
+            SerializedProperty canvasProperty = serialized.FindProperty("_canvas");
+
+            // PointableCanvas stores a direct reference to the source Canvas.
+            // The cloned wrapper must target the newly generated plaque Canvas.
+            if (canvasProperty != null &&
+                canvasProperty.propertyType == SerializedPropertyType.ObjectReference &&
+                canvasProperty.objectReferenceValue is Canvas)
+            {
+                canvasProperty.objectReferenceValue = targetCanvas;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
     }
 
