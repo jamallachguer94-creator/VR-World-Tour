@@ -88,10 +88,13 @@ public sealed class WorldTourHubTeleport : MonoBehaviour
             RefreshController();
         }
 
+        Vector3 controllerPosition = Vector3.zero;
+        Quaternion controllerRotation = Quaternion.identity;
+
         bool poseAvailable =
             rightController.isValid &&
-            rightController.TryGetFeatureValue(XRCommonUsages.devicePosition, out Vector3 controllerPosition) &&
-            rightController.TryGetFeatureValue(XRCommonUsages.deviceRotation, out Quaternion controllerRotation);
+            rightController.TryGetFeatureValue(XRCommonUsages.devicePosition, out controllerPosition) &&
+            rightController.TryGetFeatureValue(XRCommonUsages.deviceRotation, out controllerRotation);
 
         if (!poseAvailable)
         {
@@ -100,7 +103,9 @@ public sealed class WorldTourHubTeleport : MonoBehaviour
             return;
         }
 
-        Ray ray = new Ray(controllerPosition, controllerRotation * Vector3.forward);
+        Vector3 worldOrigin = transform.TransformPoint(controllerPosition);
+        Quaternion worldRotation = transform.rotation * controllerRotation;
+        Ray ray = new Ray(worldOrigin, worldRotation * Vector3.forward);
         bool validLanding = TryFindLanding(ray, out RaycastHit hit);
         UpdateVisuals(ray.origin, validLanding ? hit.point : ray.origin + ray.direction * maxTeleportDistance,
             validLanding, validLanding ? hit.normal : Vector3.up);
