@@ -46,6 +46,8 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     private float verticalVelocity;
     private float nextSnapTurnTime;
     private float desktopPitch;
+    private bool desktopMovementActive;
+    private bool desktopSprintActive;
     private bool desktopMouseLookActive;
     private bool previousCursorVisible;
     private CursorLockMode previousCursorLockMode;
@@ -160,6 +162,9 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
             return;
         }
 
+        desktopMovementActive = false;
+        desktopSprintActive = false;
+
         Keyboard keyboard = Keyboard.current;
         float horizontal = 0f;
         float forward = 0f;
@@ -179,10 +184,9 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         if (keyboardAxis.sqrMagnitude > 0.001f)
         {
             movementAxis = keyboardAxis;
-            if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed)
-            {
-                movementAxis *= desktopSprintMultiplier;
-            }
+            desktopMovementActive = true;
+            desktopSprintActive = keyboard.leftShiftKey.isPressed ||
+                                  keyboard.rightShiftKey.isPressed;
         }
 
         Mouse mouse = Mouse.current;
@@ -264,7 +268,9 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         }
 
         Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
-        float speed = axis.magnitude > 1.01f ? desktopMoveSpeed : moveSpeed;
+        float speed = desktopMovementActive
+            ? desktopMoveSpeed * (desktopSprintActive ? desktopSprintMultiplier : 1f)
+            : moveSpeed;
         Vector3 horizontalVelocity = (forward * axis.y + right * axis.x) * speed;
 
         if (characterController.isGrounded && verticalVelocity < 0f)
