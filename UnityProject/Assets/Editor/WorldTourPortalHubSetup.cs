@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
@@ -60,7 +59,6 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
 
     [Header("Hub layout")]
     [Range(7f, 14f)] public float portalRingRadius = 9.5f;
-    [Range(0.5f, 3f)] public float portalSpacingAngle = 51.4f;
     [Range(0.2f, 1f)] public float hubDecorationAmount = 1f;
 
     [MenuItem("VR World Tour/Create 3D Portal Hub")]
@@ -160,6 +158,24 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
 
         BuildEnvironment(hubRoot.transform, stoneMaterial, trimMaterial, pathMaterial, hubDecorationAmount);
 
+        Transform rigRoot = FindCameraRigRoot(centerEyeCamera.transform);
+        if (rigRoot != null)
+        {
+            WorldTourHubLocomotion locomotion = rigRoot.GetComponent<WorldTourHubLocomotion>();
+            if (locomotion == null)
+            {
+                locomotion = Undo.AddComponent<WorldTourHubLocomotion>(rigRoot.gameObject);
+            }
+
+            SerializedObject locomotionObject = new SerializedObject(locomotion);
+            SerializedProperty headProperty = locomotionObject.FindProperty("headTransform");
+            if (headProperty != null)
+            {
+                headProperty.objectReferenceValue = centerEyeCamera.transform;
+            }
+            locomotionObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         for (int i = 0; i < WorldNames.Length; i++)
         {
             BuildPortal(
@@ -196,6 +212,22 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             "OK");
     }
 
+    private static Transform FindCameraRigRoot(Transform cameraTransform)
+    {
+        Transform current = cameraTransform;
+        while (current != null)
+        {
+            if (current.name == "OVRCameraRig")
+            {
+                return current;
+            }
+
+            current = current.parent;
+        }
+
+        return cameraTransform != null ? cameraTransform.root : null;
+    }
+
     private static Camera FindCenterEyeCamera(Scene scene)
     {
         foreach (GameObject root in scene.GetRootGameObjects())
@@ -217,15 +249,13 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
     {
         foreach (GameObject root in scene.GetRootGameObjects())
         {
-            if (root.name == objectName)
+            Transform[] transforms = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < transforms.Length; i++)
             {
-                return root;
-            }
-
-            Transform found = root.transform.Find(objectName);
-            if (found != null)
-            {
-                return found.gameObject;
+                if (transforms[i] != null && transforms[i].name == objectName)
+                {
+                    return transforms[i].gameObject;
+                }
             }
         }
 
@@ -366,7 +396,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         // Low stone walkways lead from the central platform toward each portal.
         for (int i = 0; i < WorldNames.Length; i++)
         {
-            float angle = i * portalSpacingAngleForBuild;
+            float angle = PortalStartAngle + i * PortalStepAngle;
             Vector3 direction = new Vector3(Mathf.Sin(angle * Mathf.Deg2Rad), 0f,
                 Mathf.Cos(angle * Mathf.Deg2Rad));
             Vector3 midpoint = direction * 5.0f;
@@ -417,8 +447,9 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         }
     }
 
-    // The layout uses a seven-stop horseshoe, so adjacent portal fronts remain visible.
-    private const float portalSpacingAngleForBuild = 51.4f;
+    // Seven portals span the forward half of the hub, all visible from the entry point.
+    private const float PortalStartAngle = -77.1f;
+    private const float PortalStepAngle = 25.7f;
 
     private void BuildPortal(
         Transform hub,
@@ -429,9 +460,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         Material trim,
         Material glowMaterial)
     {
-        float angle = -154.2f + index * portalSpacingAngleForBuild;
-        // The negative-to-positive arc is kept in front of the initial player heading.
-        angle = -154.2f + index * 51.4f;
+        float angle = PortalStartAngle + index * PortalStepAngle;
         Vector3 position = new Vector3(
             Mathf.Sin(angle * Mathf.Deg2Rad) * portalRingRadius,
             0f,
