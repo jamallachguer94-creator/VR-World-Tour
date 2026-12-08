@@ -18,6 +18,9 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
     private const string MenuCanvasName = "WorldTour_MainMenuCanvas";
     private const string GeneratedFolder = "Assets/VRWorldTour/Generated";
     private const string MaterialsFolder = GeneratedFolder + "/Materials";
+    private const string PrefabsFolder = GeneratedFolder + "/Prefabs";
+    private const string MetaRayCanvasPrefabPath =
+        PrefabsFolder + "/WorldTour_MetaRayCanvasInteraction.prefab";
 
     private static readonly string[] WorldNames =
     {
@@ -116,6 +119,8 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             return;
         }
 
+        EnsureGeneratedFolders();
+
         GameObject oldCanvas = FindRootObject(scene, MenuCanvasName);
         GameObject rayInteractionTemplate = null;
         if (oldCanvas != null)
@@ -134,6 +139,39 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             }
         }
 
+        // Persist the complete Meta Interaction SDK wrapper before deleting
+        // the head-locked menu Canvas. Later generator runs reuse this prefab.
+        if (rayInteractionTemplate != null)
+        {
+            GameObject savedTemplate = PrefabUtility.SaveAsPrefabAsset(
+                rayInteractionTemplate, MetaRayCanvasPrefabPath);
+
+            if (savedTemplate != null)
+            {
+                rayInteractionTemplate = savedTemplate;
+            }
+        }
+
+        if (rayInteractionTemplate == null)
+        {
+            rayInteractionTemplate = AssetDatabase.LoadAssetAtPath<GameObject>(
+                MetaRayCanvasPrefabPath);
+        }
+
+        if (rayInteractionTemplate == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Meta ray interaction template missing",
+                "The original MainMenu Canvas is no longer present and no saved " +
+                "WorldTour_MetaRayCanvasInteraction prefab was found.\n\n" +
+                "In GitHub Desktop, discard only the local modification to " +
+                "UnityProject/Assets/Scenes/MainMenu.unity to restore the original " +
+                "menu scene, pull the latest feature branch, reopen MainMenu, and " +
+                "run this tool again. Do not delete your imported Portal prefab.",
+                "OK");
+            return;
+        }
+
         GameObject oldHub = FindRootObject(scene, HubRootName);
         if (oldHub != null)
         {
@@ -147,7 +185,6 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         }
 
         EnsureRouterHasSevenScenes(scene);
-        EnsureGeneratedFolders();
 
         Material stoneMaterial = GetOrCreateMaterial(
             "Hub_Stone.mat",
@@ -351,6 +388,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
     {
         EnsureFolder("Assets/VRWorldTour", "Generated");
         EnsureFolder(GeneratedFolder, "Materials");
+        EnsureFolder(GeneratedFolder, "Prefabs");
         EnsureFolder(GeneratedFolder, "Textures");
         EnsureFolder(GeneratedFolder, "Meshes");
     }
@@ -1365,8 +1403,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             // PointableCanvas stores a direct reference to the source Canvas.
             // The cloned wrapper must target the newly generated plaque Canvas.
             if (canvasProperty != null &&
-                canvasProperty.propertyType == SerializedPropertyType.ObjectReference &&
-                canvasProperty.objectReferenceValue is Canvas)
+                canvasProperty.propertyType == SerializedPropertyType.ObjectReference)
             {
                 canvasProperty.objectReferenceValue = targetCanvas;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
