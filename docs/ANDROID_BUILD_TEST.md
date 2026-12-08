@@ -83,7 +83,7 @@ Tester :
 - rayon et clic contrôleur ;
 - sept cartes du menu ;
 - transitions et boutons retour ;
-- lecture des six vidéos et du son ;
+- lecture des sept vidéos et du son ;
 - retour au menu puis réouverture d'une expérience ;
 - fluidité et confort visuel.
 
