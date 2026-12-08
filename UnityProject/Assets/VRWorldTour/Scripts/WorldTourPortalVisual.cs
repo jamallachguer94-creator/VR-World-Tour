@@ -1,8 +1,9 @@
+using System.Collections;
 using UnityEngine;
 
 /// <summary>
 /// Lightweight portal energy accents. The portal model remains the main
-/// visual; these colored rings provide a distinct identity for each world.
+/// visual; colored rings rotate while idle and pulse when the destination is selected.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class WorldTourPortalVisual : MonoBehaviour
@@ -13,6 +14,7 @@ public sealed class WorldTourPortalVisual : MonoBehaviour
     public float rotationSpeed = 32f;
 
     private bool highlighted;
+    private Coroutine activationRoutine;
 
     private void Update()
     {
@@ -58,6 +60,45 @@ public sealed class WorldTourPortalVisual : MonoBehaviour
             line.endWidth = width;
             line.startColor = tint;
             line.endColor = tint;
+        }
+    }
+
+    public void PlayActivation()
+    {
+        if (activationRoutine != null)
+        {
+            StopCoroutine(activationRoutine);
+        }
+
+        activationRoutine = StartCoroutine(ActivationPulse());
+    }
+
+    private IEnumerator ActivationPulse()
+    {
+        Vector3 originalScale = transform.localScale;
+        const float duration = 0.45f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float phase = Mathf.Clamp01(elapsed / duration);
+            float pulse = Mathf.Sin(phase * Mathf.PI);
+            float scale = 1f + pulse * 0.09f;
+            transform.localScale = originalScale * scale;
+            yield return null;
+        }
+
+        transform.localScale = originalScale;
+        activationRoutine = null;
+    }
+
+    private void OnDisable()
+    {
+        if (activationRoutine != null)
+        {
+            StopCoroutine(activationRoutine);
+            activationRoutine = null;
         }
     }
 }
