@@ -5,7 +5,7 @@ using XRCommonUsages = UnityEngine.XR.CommonUsages;
 
 /// <summary>
 /// Controller-ray teleport for the VR World Tour hub.
-/// Aim the right controller at the floor; press its trigger to move there.
+/// Aim the right controller at the floor; press its A button to move there.
 /// In desktop Play Mode, left-click teleports toward the centre of the Game view.
 /// </summary>
 [DisallowMultipleComponent]
@@ -30,7 +30,7 @@ public sealed class WorldTourHubTeleport : MonoBehaviour
     private LineRenderer landingRing;
     private Material beamMaterial;
     private Material ringMaterial;
-    private bool previousTriggerPressed;
+    private bool previousTeleportButtonPressed;
     private Camera headCamera;
 
     private void Awake()
@@ -99,7 +99,7 @@ public sealed class WorldTourHubTeleport : MonoBehaviour
         if (!poseAvailable)
         {
             SetVisualsVisible(false);
-            previousTriggerPressed = false;
+            previousTeleportButtonPressed = false;
             return;
         }
 
@@ -110,29 +110,29 @@ public sealed class WorldTourHubTeleport : MonoBehaviour
         UpdateVisuals(ray.origin, validLanding ? hit.point : ray.origin + ray.direction * maxTeleportDistance,
             validLanding, validLanding ? hit.normal : Vector3.up);
 
-        bool triggerPressed = ReadTriggerPressed();
-        if (triggerPressed && !previousTriggerPressed && validLanding)
+        bool teleportButtonPressed = ReadTeleportButtonPressed();
+        if (teleportButtonPressed && !previousTeleportButtonPressed && validLanding)
         {
             TeleportTo(hit.point);
         }
 
-        previousTriggerPressed = triggerPressed;
+        previousTeleportButtonPressed = teleportButtonPressed;
     }
 
-    private bool ReadTriggerPressed()
+    private bool ReadTeleportButtonPressed()
     {
         if (!rightController.isValid)
         {
             return false;
         }
 
-        if (rightController.TryGetFeatureValue(XRCommonUsages.triggerButton, out bool pressed))
+        if (rightController.TryGetFeatureValue(XRCommonUsages.primaryButton, out bool pressed))
         {
             return pressed;
         }
 
-        return rightController.TryGetFeatureValue(XRCommonUsages.trigger, out float triggerValue) &&
-               triggerValue >= 0.72f;
+        return rightController.TryGetFeatureValue(XRCommonUsages.primary2DAxisClick, out bool stickClicked) &&
+               stickClicked;
     }
 
 #if UNITY_EDITOR
