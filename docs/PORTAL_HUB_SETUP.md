@@ -63,6 +63,8 @@ Seven unoptimized copies of a 48.5k-triangle model represent about **339,500 vis
 
 Start with **Auto Fit Portal Height** enabled and **Target Portal Height = 3.2 m**. The generator reads the visible renderers in the imported GLB, scales the gate to the target height, centers its visible bounds over the portal anchor and aligns the bottom of the model with the floor. The original GLB root rotation and scale are retained as the starting transform. Each portal also receives a 3D title above the arch, a parchment information panel beside it, and a distinct animated halo color.
 
+The floor uses a non-convex MeshCollider assigned to the generated cylinder mesh. The primitive cylinder's default CapsuleCollider is removed because its non-uniform scale would create an unreliable collision shape for a thin, wide platform.
+
 You can leave **Portal Prefab** empty to generate temporary stone-frame placeholders while arranging the scene.
 
 ### Gate labels and parchment description cards
