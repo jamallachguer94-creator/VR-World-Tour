@@ -50,7 +50,7 @@ public static class WorldTourVideoAudioSetup
         {
             string normalizedToken = token.Replace(" ", "").ToLowerInvariant();
             List<string> matches = allVideoGuids
-                .Select(AssetDatabase.GUIDToAssetPath)
+                .Select(guid => AssetDatabase.GUIDToAssetPath(guid))
                 .Where(assetPath =>
                     Path.GetFileNameWithoutExtension(assetPath)
                         .Replace(" ", "")
