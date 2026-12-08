@@ -2,8 +2,9 @@ using System.Collections;
 using UnityEngine;
 
 /// <summary>
-/// Lightweight portal energy accents. The portal model remains the main
-/// visual; colored rings rotate while idle and pulse when the destination is selected.
+/// Animates each destination's colored portal halo. Each gate receives its own
+/// accent color; rings rotate slowly and breathe in brightness, with a stronger
+/// response when the controller ray hovers over its information card.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class WorldTourPortalVisual : MonoBehaviour
@@ -11,56 +12,60 @@ public sealed class WorldTourPortalVisual : MonoBehaviour
     public Transform[] animatedRings;
     public LineRenderer[] glowLines;
     public Color glowColor = Color.cyan;
-    public float rotationSpeed = 32f;
+    public float rotationSpeed = 22f;
+    public float pulseSpeed = 1.1f;
 
     private bool highlighted;
     private Coroutine activationRoutine;
 
     private void Update()
     {
-        if (animatedRings == null)
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * pulseSpeed);
+
+        if (animatedRings != null)
         {
-            return;
+            for (int i = 0; i < animatedRings.Length; i++)
+            {
+                Transform ring = animatedRings[i];
+                if (ring == null)
+                {
+                    continue;
+                }
+
+                float direction = (i % 2 == 0) ? 1f : -1f;
+                ring.Rotate(0f, 0f, rotationSpeed * direction * Time.deltaTime, Space.Self);
+            }
         }
 
-        for (int i = 0; i < animatedRings.Length; i++)
+        if (glowLines != null)
         {
-            Transform ring = animatedRings[i];
-            if (ring == null)
+            for (int i = 0; i < glowLines.Length; i++)
             {
-                continue;
-            }
+                LineRenderer line = glowLines[i];
+                if (line == null)
+                {
+                    continue;
+                }
 
-            float direction = (i % 2 == 0) ? 1f : -1f;
-            ring.Rotate(0f, 0f, rotationSpeed * direction * Time.deltaTime, Space.Self);
+                float baseWidth = 0.045f - (i % 3) * 0.008f;
+                float emphasis = highlighted ? 1.55f : 0.90f + pulse * 0.25f;
+                float width = baseWidth * emphasis;
+                Color tint = Color.Lerp(
+                    glowColor,
+                    Color.white,
+                    highlighted ? 0.62f : 0.08f + pulse * 0.20f);
+
+                line.startWidth = width;
+                line.endWidth = width;
+                line.startColor = tint;
+                line.endColor = tint;
+            }
         }
     }
 
     public void SetHighlighted(bool value)
     {
         highlighted = value;
-
-        if (glowLines == null)
-        {
-            return;
-        }
-
-        float width = highlighted ? 0.055f : 0.025f;
-        Color tint = highlighted ? Color.Lerp(glowColor, Color.white, 0.45f) : glowColor;
-
-        for (int i = 0; i < glowLines.Length; i++)
-        {
-            LineRenderer line = glowLines[i];
-            if (line == null)
-            {
-                continue;
-            }
-
-            line.startWidth = width;
-            line.endWidth = width;
-            line.startColor = tint;
-            line.endColor = tint;
-        }
     }
 
     public void PlayActivation()
