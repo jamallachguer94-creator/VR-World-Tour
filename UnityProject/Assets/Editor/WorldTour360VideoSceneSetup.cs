@@ -25,24 +25,37 @@ public static class WorldTour360VideoSceneSetup
         public string ScenePath;
         public string SceneName;
         public string VideoToken;
+        public int ExpectedWidth;
+        public int ExpectedHeight;
+        public double ExpectedFrameRate;
 
-        public SceneVideo(string sceneName, string videoToken)
+        public SceneVideo(
+            string sceneName,
+            string videoToken,
+            int expectedWidth,
+            int expectedHeight,
+            double expectedFrameRate)
         {
             SceneName = sceneName;
             ScenePath = "Assets/Scenes/" + sceneName + ".unity";
             VideoToken = videoToken;
+            ExpectedWidth = expectedWidth;
+            ExpectedHeight = expectedHeight;
+            ExpectedFrameRate = expectedFrameRate;
         }
     }
 
+    // Expected dimensions and frame rates copied from the user's Windows Properties screenshots.
+    // Runtime setup still uses the dimensions imported by Unity; expected values are validation only.
     private static readonly SceneVideo[] SceneVideos =
     {
-        new SceneVideo("Experience01", "nasa"),
-        new SceneVideo("Experience02", "nxvqgq7vsns"),
-        new SceneVideo("Experience03", "3v15ib3pc94"),
-        new SceneVideo("Experience04", "hedzv7d4cbq"),
-        new SceneVideo("Experience05", "msi5vfpm mse"),
-        new SceneVideo("Experience06", "w4vpgzjixui"),
-        new SceneVideo("Experience07", "anitkabir360")
+        new SceneVideo("Experience01", "nasa", 3840, 2048, 30.00),
+        new SceneVideo("Experience02", "nxvqgq7vsns", 3840, 2160, 59.94),
+        new SceneVideo("Experience03", "3v15ib3pc94", 1920, 1080, 30.00),
+        new SceneVideo("Experience04", "hedzv7d4cbq", 3840, 1920, 29.97),
+        new SceneVideo("Experience05", "msi5vfpm mse", 1920, 1080, 24.00),
+        new SceneVideo("Experience06", "w4vpgzjixui", 3840, 2048, 24.00),
+        new SceneVideo("Experience07", "anitkabir360", 3840, 2048, 25.00)
     };
 
     [MenuItem("VR World Tour/Configure 360 Video Players in 7 Populated Scenes")]
@@ -106,6 +119,24 @@ public static class WorldTour360VideoSceneSetup
                         throw new InvalidOperationException(
                             "Could not find a unique imported VideoClip matching '" +
                             definition.VideoToken + "' in " + VideoFolder);
+                    }
+
+                    bool dimensionsMatch =
+                        clip.width == definition.ExpectedWidth &&
+                        clip.height == definition.ExpectedHeight;
+                    bool frameRateMatches =
+                        Math.Abs(clip.frameRate - definition.ExpectedFrameRate) <= 0.15;
+
+                    if (!dimensionsMatch || !frameRateMatches)
+                    {
+                        Debug.LogWarning(
+                            definition.SceneName + " source metadata differs from the user's Windows Properties: " +
+                            "expected " + definition.ExpectedWidth + "x" + definition.ExpectedHeight +
+                            " @ " + definition.ExpectedFrameRate.ToString("0.##") + " fps, " +
+                            "Unity imported " + clip.width + "x" + clip.height +
+                            " @ " + clip.frameRate.ToString("0.##") +
+                            " fps. The imported native dimensions will be used; no stretching is applied.",
+                            clip);
                     }
 
                     Scene scene = EditorSceneManager.OpenScene(
