@@ -33,15 +33,26 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         "ANITKABIR 360"
     };
 
+    private static readonly string[] PortalDisplayNames =
+    {
+        "DESTINATION 01",
+        "DESTINATION 02",
+        "DESTINATION 03",
+        "DESTINATION 04",
+        "DESTINATION 05",
+        "DESTINATION 06",
+        "DESTINATION 07"
+    };
+
     private static readonly string[] WorldDescriptions =
     {
-        "Discover the universe and experience a spacewalk.",
-        "Travel through the Swiss Alps aboard a scenic train.",
-        "Step into a mysterious 360-degree world.",
-        "Experience another journey beyond Earth.",
-        "Explore the underwater world of the Krusty Krab.",
-        "Enter a mysterious virtual reality experience.",
-        "Discover the historic Anitkabir monument."
+        "A new world is waiting beyond this gateway. Replace this note with a short introduction to the destination.",
+        "Discover a different place, its atmosphere and remarkable views. Add your own destination story here.",
+        "Step into another experience. Tell visitors what makes this journey special and what they can expect to see.",
+        "A new perspective is just beyond the portal. Replace this placeholder with your own description.",
+        "Explore somewhere extraordinary. Add a few lines about the location, its highlights and its story.",
+        "Every destination has a story. Replace this note with the details you want visitors to discover.",
+        "Your next 360-degree adventure begins here. Add the final destination name and description when ready."
     };
 
     private static readonly Color[] WorldColors =
@@ -63,7 +74,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
     public bool buildProceduralGateWhenPrefabIsEmpty = true;
 
     [Header("Hub layout")]
-    [Range(7f, 14f)] public float portalRingRadius = 9.5f;
+    [Range(8f, 15f)] public float portalRingRadius = 11.4f;
     [Range(0.2f, 1f)] public float hubDecorationAmount = 1f;
 
     [Header("Immersive dome")]
@@ -81,9 +92,8 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
     private void OnWizardUpdate()
     {
         helpString =
-            "Open the MainMenu scene first. Download the Ancient Portal Frame from Sketchfab, " +
-            "import it into Unity, make it a prefab, then drag it into Portal Prefab. " +
-            "Leave it empty to generate temporary stone gates.";
+            "Creates seven spaced portals with 3D titles, parchment description cards, unique animated colors, " +
+            "an enclosed LED dome and ambient music. Assign your imported Ancient Portal Frame prefab.";
     }
 
     private void OnWizardCreate()
@@ -202,6 +212,14 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             "Portal_Glow.mat",
             Color.white,
             1.5f);
+        Material paperMaterial = GetOrCreateMaterial(
+            "WorldPlaque_Paper.mat",
+            new Color(0.84f, 0.77f, 0.62f, 1f),
+            0f);
+        Material paperEdgeMaterial = GetOrCreateMaterial(
+            "WorldPlaque_Edge.mat",
+            new Color(0.24f, 0.17f, 0.12f, 1f),
+            0f);
         Texture2D domePattern = GetOrCreateDomePatternTexture();
         Material domeMaterial = GetOrCreateDomeMaterial(domePattern);
         Material domeProjectionMaterial = GetOrCreateMaterial(
@@ -234,6 +252,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             domeProjectionMaterial,
             domeRadius,
             domeWallHeight,
+            portalRingRadius,
             hubDecorationAmount);
 
         Transform rigRoot = FindCameraRigRoot(centerEyeCamera.transform);
@@ -263,7 +282,9 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
                 rayInteractionTemplate,
                 stoneMaterial,
                 trimMaterial,
-                glowMaterial);
+                glowMaterial,
+                paperMaterial,
+                paperEdgeMaterial);
         }
 
         // Remove the old head-locked card menu only after its Meta Surface
@@ -464,6 +485,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         Material projectionMaterial,
         float radius,
         float wallHeight,
+        float gateRingRadius,
         float decorationAmount)
     {
         // Continuous dark floor, central dais and subtle luminous navigation rings.
@@ -521,14 +543,14 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             Vector3 direction = new Vector3(
                 Mathf.Sin(angle * Mathf.Deg2Rad), 0f,
                 Mathf.Cos(angle * Mathf.Deg2Rad));
-            Vector3 midpoint = direction * 5.0f;
+            Vector3 midpoint = direction * (gateRingRadius * 0.5f);
 
             GameObject walkway = GameObject.CreatePrimitive(PrimitiveType.Cube);
             walkway.name = "Walkway_" + (i + 1).ToString("00");
             walkway.transform.SetParent(parent, false);
             walkway.transform.localPosition = midpoint + new Vector3(0f, 0.035f, 0f);
             walkway.transform.localRotation = Quaternion.LookRotation(direction, Vector3.up);
-            walkway.transform.localScale = new Vector3(1.12f, 0.07f, 5.8f);
+            walkway.transform.localScale = new Vector3(1.35f, 0.07f, gateRingRadius + 1.0f);
             walkway.GetComponent<Renderer>().sharedMaterial = path;
             UnityEngine.Object.DestroyImmediate(walkway.GetComponent<Collider>());
         }
@@ -1036,9 +1058,9 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         return line;
     }
 
-    // Seven portals span the forward half of the hub, all visible from the entry point.
-    private const float PortalStartAngle = -77.1f;
-    private const float PortalStepAngle = 25.7f;
+    // Seven destination stations span a wider 168-degree arc with extra breathing room.
+    private const float PortalStartAngle = -84f;
+    private const float PortalStepAngle = 28f;
 
     private void BuildPortal(
         Transform hub,
@@ -1047,7 +1069,9 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         GameObject rayInteractionTemplate,
         Material stone,
         Material trim,
-        Material glowMaterial)
+        Material glowMaterial,
+        Material paperMaterial,
+        Material paperEdgeMaterial)
     {
         float angle = PortalStartAngle + index * PortalStepAngle;
         Vector3 position = new Vector3(
@@ -1062,6 +1086,10 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         portalRoot.transform.SetParent(hub, false);
         portalRoot.transform.localPosition = position;
         portalRoot.transform.localRotation = rotation;
+
+        float modelWidth = 2.4f;
+        float modelHeight = targetPortalHeight;
+        float modelDepth = 0.7f;
 
         if (portalPrefab != null)
         {
@@ -1098,6 +1126,10 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
                         Vector3 correction = portalRoot.transform.position - bounds.center;
                         correction.y = portalRoot.transform.position.y - bounds.min.y;
                         instance.transform.position += correction;
+
+                        modelWidth = Mathf.Max(1.2f, bounds.size.x);
+                        modelHeight = Mathf.Max(2.2f, bounds.size.y);
+                        modelDepth = Mathf.Max(0.25f, bounds.size.z);
                     }
                 }
                 else
@@ -1122,9 +1154,19 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
 
         Transform[] rings;
         LineRenderer[] lines;
-        BuildPortalEnergy(portalRoot.transform, glowMaterial, WorldColors[index], out rings, out lines);
+        BuildPortalEnergy(
+            portalRoot.transform,
+            glowMaterial,
+            WorldColors[index],
+            modelWidth,
+            modelHeight,
+            modelDepth,
+            out rings,
+            out lines);
         visual.animatedRings = rings;
         visual.glowLines = lines;
+
+        BuildPortalTitle(portalRoot.transform, index, modelHeight, modelDepth, WorldColors[index]);
 
         BuildPortalPlaque(
             portalRoot.transform,
@@ -1132,7 +1174,12 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             centerEyeCamera,
             rayInteractionTemplate,
             visual,
-            WorldColors[index]);
+            WorldColors[index],
+            modelWidth,
+            modelHeight,
+            modelDepth,
+            paperMaterial,
+            paperEdgeMaterial);
     }
 
     private static bool TryGetCombinedRendererBounds(GameObject root, out Bounds bounds)
@@ -1197,20 +1244,27 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         Transform portal,
         Material lineMaterial,
         Color color,
+        float modelWidth,
+        float modelHeight,
+        float modelDepth,
         out Transform[] animatedRings,
         out LineRenderer[] lines)
     {
-        GameObject swirl = new GameObject("Colored_Energy_Swirl");
+        GameObject swirl = new GameObject("Colored_Energy_Halo");
         swirl.transform.SetParent(portal, false);
-        swirl.transform.localPosition = new Vector3(0f, 1.22f, 0.20f);
+        swirl.transform.localPosition = new Vector3(
+            0f,
+            modelHeight * 0.50f,
+            modelDepth * 0.5f + 0.06f);
 
         List<Transform> ringTransforms = new List<Transform>();
         List<LineRenderer> lineRenderers = new List<LineRenderer>();
 
-        float[] radii = { 0.48f, 0.38f, 0.28f };
-        float[] tilts = { 0f, 27f, -35f };
+        float[] widthFactors = { 0.43f, 0.36f, 0.29f };
+        float[] heightFactors = { 0.43f, 0.36f, 0.29f };
+        float[] tilts = { 0f, 24f, -31f };
 
-        for (int ringIndex = 0; ringIndex < radii.Length; ringIndex++)
+        for (int ringIndex = 0; ringIndex < widthFactors.Length; ringIndex++)
         {
             GameObject ringObject = new GameObject("Energy_Ring_" + (ringIndex + 1));
             ringObject.transform.SetParent(swirl.transform, false);
@@ -1219,24 +1273,27 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             LineRenderer line = ringObject.AddComponent<LineRenderer>();
             line.useWorldSpace = false;
             line.loop = true;
-            line.positionCount = 65;
-            line.numCornerVertices = 4;
-            line.numCapVertices = 4;
+            line.positionCount = 97;
+            line.numCornerVertices = 5;
+            line.numCapVertices = 5;
             line.sharedMaterial = lineMaterial;
-            line.startWidth = 0.025f;
-            line.endWidth = 0.025f;
-            line.startColor = color;
-            line.endColor = color;
+            line.startWidth = 0.045f - ringIndex * 0.008f;
+            line.endWidth = line.startWidth;
+            Color ringColor = Color.Lerp(color, Color.white, ringIndex * 0.15f);
+            line.startColor = ringColor;
+            line.endColor = ringColor;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             line.receiveShadows = false;
 
-            float radius = radii[ringIndex];
+            float radiusX = Mathf.Max(0.35f, modelWidth * widthFactors[ringIndex]);
+            float radiusY = Mathf.Max(0.65f, modelHeight * heightFactors[ringIndex]);
+
             for (int point = 0; point < line.positionCount; point++)
             {
-                float t = point / 64f * Mathf.PI * 2f;
+                float t = point / 96f * Mathf.PI * 2f;
                 line.SetPosition(point, new Vector3(
-                    Mathf.Cos(t) * radius,
-                    Mathf.Sin(t) * radius,
+                    Mathf.Cos(t) * radiusX,
+                    Mathf.Sin(t) * radiusY,
                     0f));
             }
 
@@ -1248,14 +1305,106 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         lines = lineRenderers.ToArray();
     }
 
+    private static void BuildPortalTitle(
+        Transform portalRoot,
+        int index,
+        float modelHeight,
+        float modelDepth,
+        Color accent)
+    {
+        GameObject titleObject = new GameObject("ThreeD_Gate_Name");
+        titleObject.transform.SetParent(portalRoot, false);
+        titleObject.transform.localPosition = new Vector3(
+            0f,
+            modelHeight + 0.30f,
+            modelDepth * 0.5f + 0.16f);
+        titleObject.transform.localRotation = Quaternion.identity;
+
+        TextMesh title = titleObject.AddComponent<TextMesh>();
+        title.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        title.text = PortalDisplayNames[index];
+        title.anchor = TextAnchor.MiddleCenter;
+        title.alignment = TextAlignment.Center;
+        title.fontSize = 140;
+        title.characterSize = 0.085f;
+        title.fontStyle = FontStyle.Bold;
+        title.color = accent;
+        title.richText = false;
+        title.lineSpacing = 1f;
+
+        MeshRenderer titleRenderer = titleObject.GetComponent<MeshRenderer>();
+        if (titleRenderer != null)
+        {
+            titleRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            titleRenderer.receiveShadows = false;
+            titleRenderer.sortingOrder = 10;
+        }
+
+        GameObject underline = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        underline.name = "Title_Accent_Underline";
+        underline.transform.SetParent(titleObject.transform, false);
+        underline.transform.localPosition = new Vector3(0f, -0.20f, 0f);
+        underline.transform.localScale = new Vector3(1.15f, 0.025f, 0.025f);
+        Renderer underlineRenderer = underline.GetComponent<Renderer>();
+        if (underlineRenderer != null)
+        {
+            underlineRenderer.sharedMaterial = GetTitleAccentMaterial(accent);
+        }
+        UnityEngine.Object.DestroyImmediate(underline.GetComponent<Collider>());
+    }
+
+    private static Material GetTitleAccentMaterial(Color color)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader == null) shader = Shader.Find("Standard");
+
+        Material material = new Material(shader);
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+        if (material.HasProperty("_EmissionColor"))
+        {
+            material.SetColor("_EmissionColor", color * 1.4f);
+            material.EnableKeyword("_EMISSION");
+        }
+
+        return material;
+    }
+
     private static void BuildPortalPlaque(
         Transform portalRoot,
         int index,
         Camera viewCamera,
         GameObject rayInteractionTemplate,
         WorldTourPortalVisual visual,
-        Color accent)
+        Color accent,
+        float modelWidth,
+        float modelHeight,
+        float modelDepth,
+        Material paperMaterial,
+        Material paperEdgeMaterial)
     {
+        float paperWidth = 1.52f;
+        float paperHeight = 1.72f;
+        float paperX = Mathf.Max(1.45f, modelWidth * 0.58f + 0.55f);
+        float paperY = Mathf.Clamp(modelHeight * 0.52f, 1.25f, 1.85f);
+        float paperZ = modelDepth * 0.5f + 0.12f;
+
+        // Create a thin dark edge behind a warm parchment panel.
+        CreateBlock(
+            portalRoot,
+            "Description_Paper_Shadow",
+            new Vector3(paperX, paperY, paperZ - 0.07f),
+            new Vector3(paperWidth + 0.10f, paperHeight + 0.10f, 0.10f),
+            paperEdgeMaterial);
+
+        CreateBlock(
+            portalRoot,
+            "Description_Paper",
+            new Vector3(paperX, paperY, paperZ),
+            new Vector3(paperWidth, paperHeight, 0.055f),
+            paperMaterial);
+
         GameObject canvasObject = new GameObject(
             "WorldPlaque_" + (index + 1).ToString("00"),
             typeof(RectTransform),
@@ -1265,10 +1414,10 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
 
         RectTransform canvasRect = canvasObject.GetComponent<RectTransform>();
         canvasRect.SetParent(portalRoot, false);
-        canvasRect.localPosition = new Vector3(1.45f, 1.18f, 0.42f);
-        canvasRect.localRotation = Quaternion.identity;
-        canvasRect.localScale = Vector3.one * 0.0024f;
-        canvasRect.sizeDelta = new Vector2(650f, 210f);
+        canvasRect.localPosition = new Vector3(paperX, paperY, paperZ + 0.04f);
+        canvasRect.localRotation = Quaternion.Euler(0f, 0f, -1.1f);
+        canvasRect.localScale = Vector3.one * 0.0021f;
+        canvasRect.sizeDelta = new Vector2(700f, 800f);
 
         Canvas canvas = canvasObject.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
@@ -1277,10 +1426,10 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
 
         CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
-        scaler.dynamicPixelsPerUnit = 20f;
+        scaler.dynamicPixelsPerUnit = 24f;
 
         GameObject buttonObject = new GameObject(
-            "EnterWorldButton",
+            "Read_And_Enter_Button",
             typeof(RectTransform),
             typeof(CanvasRenderer),
             typeof(Image),
@@ -1294,7 +1443,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         buttonRect.offsetMax = Vector2.zero;
 
         Image background = buttonObject.GetComponent<Image>();
-        background.color = new Color(0.025f, 0.045f, 0.065f, 0.94f);
+        background.color = new Color(0.88f, 0.81f, 0.67f, 1f);
         background.raycastTarget = true;
 
         Button button = buttonObject.GetComponent<Button>();
@@ -1304,29 +1453,56 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
 
         ColorBlock colors = button.colors;
         colors.normalColor = Color.white;
-        colors.highlightedColor = Color.Lerp(accent, Color.white, 0.3f);
-        colors.pressedColor = Color.Lerp(accent, Color.black, 0.2f);
+        colors.highlightedColor = Color.Lerp(accent, Color.white, 0.70f);
+        colors.pressedColor = Color.Lerp(accent, Color.black, 0.20f);
         colors.selectedColor = colors.highlightedColor;
-        colors.fadeDuration = 0.1f;
+        colors.fadeDuration = 0.16f;
         button.colors = colors;
 
         WorldTourPortalButton portalButton = buttonObject.AddComponent<WorldTourPortalButton>();
         portalButton.experienceIndex = index;
         portalButton.portalVisual = visual;
 
-        CreateLabel(buttonRect, "WorldTitle", WorldNames[index],
-            new Vector2(0f, 56f), new Vector2(610f, 54f), 31, accent, FontStyle.Bold);
+        // Paper heading and editable placeholder copy.
+        CreateLabel(buttonRect, "PaperNumber", "FIELD NOTES  /  " + (index + 1).ToString("00"),
+            new Vector2(0f, 330f), new Vector2(630f, 48f), 23,
+            new Color(0.38f, 0.27f, 0.17f), FontStyle.Bold);
+
+        CreateLabel(buttonRect, "PaperTitle", "ABOUT THIS WORLD",
+            new Vector2(0f, 255f), new Vector2(630f, 62f), 32,
+            new Color(0.18f, 0.13f, 0.09f), FontStyle.Bold);
+
+        CreateLabel(buttonRect, "PaperDivider", "━━━━━━━━━━━━━━━━━━━━",
+            new Vector2(0f, 205f), new Vector2(620f, 32f), 20,
+            accent, FontStyle.Bold);
+
         CreateLabel(buttonRect, "WorldDescription", WorldDescriptions[index],
-            new Vector2(0f, 3f), new Vector2(600f, 56f), 19, Color.white, FontStyle.Normal);
-        CreateLabel(buttonRect, "SelectLabel", "SELECT DESTINATION  >",
-            new Vector2(0f, -66f), new Vector2(600f, 36f), 16,
-            new Color(0.72f, 0.82f, 0.9f), FontStyle.Bold);
+            new Vector2(0f, 42f), new Vector2(590f, 270f), 25,
+            new Color(0.20f, 0.16f, 0.12f), FontStyle.Normal);
+
+        CreateLabel(buttonRect, "PaperFooter", "POINT HERE TO ENTER",
+            new Vector2(0f, -322f), new Vector2(630f, 48f), 21,
+            new Color(0.33f, 0.24f, 0.16f), FontStyle.Bold);
+
+        // A tiny colored seal ties the paper card to its portal.
+        GameObject seal = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        seal.name = "Paper_Color_Seal";
+        seal.transform.SetParent(portalRoot, false);
+        seal.transform.localPosition = new Vector3(
+            paperX + paperWidth * 0.34f,
+            paperY + paperHeight * 0.42f,
+            paperZ + 0.075f);
+        seal.transform.localScale = Vector3.one * 0.13f;
+        Renderer sealRenderer = seal.GetComponent<Renderer>();
+        if (sealRenderer != null)
+        {
+            sealRenderer.sharedMaterial = GetTitleAccentMaterial(accent);
+        }
+        UnityEngine.Object.DestroyImmediate(seal.GetComponent<Collider>());
 
         if (rayInteractionTemplate != null)
         {
             // Clone the complete Meta wrapper, not only its child Surface.
-            // PointableCanvas, PointableCanvasElement and PlaneSurface form
-            // one connected interaction setup in the original MainMenu scene.
             GameObject interactionRoot = UnityEngine.Object.Instantiate(
                 rayInteractionTemplate, canvasRect, false);
             interactionRoot.name = "ISDK_RayCanvasInteraction";
@@ -1361,8 +1537,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         else
         {
             Debug.LogError(
-                "The original MainMenu has no ISDK_RayCanvasInteraction helper. " +
-                "The generated plaques are visible but won't receive Meta controller rays.",
+                "The Meta ray interaction template is missing. Restore MainMenu and rerun the portal hub generator.",
                 canvasObject);
         }
     }
