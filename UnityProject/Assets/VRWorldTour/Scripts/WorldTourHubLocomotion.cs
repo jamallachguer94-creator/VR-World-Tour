@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.InputSystem;
 using XRInputDevice = UnityEngine.XR.InputDevice;
+using XRCommonUsages = UnityEngine.XR.CommonUsages;
 
 /// <summary>
 /// Hub movement for both Quest controllers and desktop Play Mode testing.
@@ -149,7 +150,7 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
             return Vector2.zero;
         }
 
-        return device.TryGetFeatureValue(CommonUsages.primary2DAxis, out Vector2 axis)
+        return device.TryGetFeatureValue(XRCommonUsages.primary2DAxis, out Vector2 axis)
             ? axis
             : Vector2.zero;
     }
