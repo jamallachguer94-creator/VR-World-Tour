@@ -1355,20 +1355,11 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
 
     private static Material GetTitleAccentMaterial(Color color)
     {
-        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
-        if (shader == null) shader = Shader.Find("Unlit/Color");
-        if (shader == null) shader = Shader.Find("Standard");
-
-        Material material = new Material(shader);
-        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
-        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
-        if (material.HasProperty("_EmissionColor"))
-        {
-            material.SetColor("_EmissionColor", color * 1.4f);
-            material.EnableKeyword("_EMISSION");
-        }
-
-        return material;
+        string colorKey = ColorUtility.ToHtmlStringRGB(color);
+        return GetOrCreateMaterial(
+            "Portal_Title_Accent_" + colorKey + ".mat",
+            color,
+            1.4f);
     }
 
     private static void BuildPortalPlaque(
