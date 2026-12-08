@@ -225,7 +225,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             current = current.parent;
         }
 
-        return cameraTransform != null ? cameraTransform.root : null;
+        return null;
     }
 
     private static Camera FindCenterEyeCamera(Scene scene)
@@ -336,6 +336,17 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             if (shader == null)
             {
                 shader = Shader.Find("Unlit/Color");
+            }
+
+            if (shader == null)
+            {
+                shader = Shader.Find("Sprites/Default");
+            }
+
+            if (shader == null)
+            {
+                throw new InvalidOperationException(
+                    "No supported shader was found for the generated hub materials.");
             }
 
             material = new Material(shader);
