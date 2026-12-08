@@ -13,7 +13,7 @@ using UnityEngine.Video;
 /// <summary>
 /// Read-only project audit for the seven-slot VR World Tour project.
 /// It checks scene files, Build Settings, menu wiring, Meta XR ray surfaces,
-/// video/audio assignments, and the Experience07 placeholder.
+/// video/audio assignments across all seven populated experiences.
 /// It does not modify scenes or project settings.
 /// </summary>
 public static class WorldTourProjectAudit
@@ -29,8 +29,8 @@ public static class WorldTourProjectAudit
 
     private static readonly string[] PopulatedVideoExperiences =
     {
-        "Experience01", "Experience02", "Experience03",
-        "Experience04", "Experience05", "Experience06"
+        "Experience01", "Experience02", "Experience03", "Experience04",
+        "Experience05", "Experience06", "Experience07"
     };
 
     [MenuItem("VR World Tour/Audit Seven-Experience Project")]
@@ -51,15 +51,13 @@ public static class WorldTourProjectAudit
             AuditBuildSettings(errors, warnings, passed);
             AuditVideoFolder(warnings, passed);
 
-            AuditScene("MainMenu", true, false, errors, warnings, passed);
+            AuditScene("MainMenu", true, errors, warnings, passed);
 
             foreach (string experienceName in ExperienceNames)
             {
-                bool isPlaceholder = experienceName == "Experience07";
                 bool hasVideo = PopulatedVideoExperiences.Contains(experienceName);
 
-                AuditScene(experienceName, false, isPlaceholder,
-                    errors, warnings, passed, hasVideo);
+                AuditScene(experienceName, false, errors, warnings, passed, hasVideo);
             }
         }
         finally
@@ -229,7 +227,6 @@ public static class WorldTourProjectAudit
     private static void AuditScene(
         string sceneName,
         bool isMainMenu,
-        bool isPlaceholder,
         List<string> errors,
         List<string> warnings,
         List<string> passed,
@@ -291,17 +288,6 @@ public static class WorldTourProjectAudit
         if (expectsVideo)
         {
             AuditVideoScene(sceneName, players, controllers, errors, warnings, passed);
-        }
-        else if (isPlaceholder)
-        {
-            if (players.Length > 0 || controllers.Length > 0)
-            {
-                errors.Add("Experience07 is reserved as a Coming Soon placeholder and should not contain a video player.");
-            }
-            else
-            {
-                passed.Add("Experience07 is a video-free placeholder.");
-            }
         }
         else if (players.Length > 0 || controllers.Length > 0)
         {
