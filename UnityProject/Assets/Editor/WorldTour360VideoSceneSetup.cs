@@ -38,13 +38,14 @@ public static class WorldTour360VideoSceneSetup
     {
         new SceneVideo("Experience01", "nasa"),
         new SceneVideo("Experience02", "nxvqgq7vsns"),
-        new SceneVideo("Experience03", "virtualplantcell360"),
-        new SceneVideo("Experience04", "earth360callofscience"),
+        new SceneVideo("Experience03", "3v15ib3pc94"),
+        new SceneVideo("Experience04", "hedzv7d4cbq"),
         new SceneVideo("Experience05", "msi5vfpm mse"),
-        new SceneVideo("Experience06", "anitkabir360")
+        new SceneVideo("Experience06", "w4vpgzjixui"),
+        new SceneVideo("Experience07", "anitkabir360")
     };
 
-    [MenuItem("VR World Tour/Configure 360 Video Players in 6 Populated Scenes")]
+    [MenuItem("VR World Tour/Configure 360 Video Players in 7 Populated Scenes")]
     public static void ConfigureAllExperienceScenes()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -57,7 +58,7 @@ public static class WorldTour360VideoSceneSetup
             EditorUtility.DisplayDialog(
                 "360 video folder not found",
                 "Unity could not find " + VideoFolder + ".\n\n" +
-                "Make sure the six mapped MP4 files are inside this folder.",
+                "Make sure all seven mapped MP4 files are inside this folder.",
                 "OK");
             return;
         }
@@ -187,6 +188,8 @@ public static class WorldTour360VideoSceneSetup
                     details.Add(
                         definition.SceneName + " → " + clip.name +
                         " [" + clip.width + "x" + clip.height +
+                        ", " + clip.frameRate.ToString("0.##") + " fps" +
+                        ", audioTracks=" + clip.audioTrackCount +
                         ", imageType=" + imageTypeValue +
                         ", 3DLayout=" + layoutValue + "]");
                 }
@@ -331,7 +334,7 @@ public static class WorldTour360VideoSceneSetup
             // Safe defaults for a newly-created material only.
             // Existing Mapping / Image Type / 3D Layout / Rotation choices
             // are preserved so a manual projection correction is not erased
-            // the next time the six-player setup tool is run.
+            // the next time the seven-player setup tool is run.
             SetMaterialFloat(material, "_Mapping", 1f);      // Latitude / Longitude
             SetMaterialFloat(material, "_ImageType", 0f);    // 360 degrees (verify source)
             SetMaterialFloat(material, "_Layout", 0f);       // Mono / None until source layout is verified
