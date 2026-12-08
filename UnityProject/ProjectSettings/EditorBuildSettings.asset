@@ -23,6 +23,12 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Experience05.unity
     guid: b21f4a9eb3ae466f8d5bd4a6c03f7315
+  - enabled: 1
+    path: Assets/Scenes/Experience06.unity
+    guid: 4ec3860bb9ac26c4c8ee0c8f1b23ad89
+  - enabled: 1
+    path: Assets/Scenes/Experience07.unity
+    guid: 61408799bd36de14a86dfb4cda647333
   m_configObjects:
     com.unity.xr.management.loader_settings: {fileID: 11400000, guid: a930a675191267949b1740fdd642a857, type: 2}
     com.unity.xr.openxr.settings4: {fileID: 11400000, guid: 29d647b13b6a74d46ba8728429a1dd3c, type: 2}
