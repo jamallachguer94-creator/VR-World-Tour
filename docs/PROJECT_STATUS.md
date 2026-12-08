@@ -36,7 +36,11 @@ Les captures Windows ne montrent pas le codec vidéo exact, les profils du codec
 - [x] L'audit attend maintenant sept scènes vidéo remplies et contrôle aussi les références de scripts manquants.
 - [x] L'outil de création répare les scènes Experience06/07 et restaure leur lecteur vidéo depuis Experience05 si un ancien outil avait retiré le lecteur d'une scène.
 - [x] Le réglage Side by Side d'Experience03 est conservé provisoirement, car le premier test a diminué le nombre de segments visibles.
-- [x] Les documents ne mentionnent plus les remplacements Virtual Plant Cell / Earth 360 / Anıtkabir proposés précédemment comme nouveaux médias : seuls les sept médias fournis par l'utilisateur constituent désormais le plan cible.
+- [x] Le plan et les outils utilisent les sept fichiers vidéo fournis par l'utilisateur.
+
+## 3. Scènes à versionner
+
+Les fichiers de scène Experience06.unity et Experience07.unity sont créés ou réparés localement par l'outil Editor. Après avoir exécuté l'outil, ouvrir GitHub Desktop et vérifier si ces deux fichiers ainsi que leurs fichiers .meta apparaissent comme nouveaux fichiers ou modifications. Les conserver et les committer dans le dépôt : ils font partie du projet final.
 
 ## 3. Médias locaux
 
