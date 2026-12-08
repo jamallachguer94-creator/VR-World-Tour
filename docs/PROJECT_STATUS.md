@@ -58,6 +58,21 @@ Noms ou tokens utilisés par l'outil :
 
 Le script cherche chaque vidéo de façon unique à partir du nom de fichier. Si un token correspond à zéro ou plusieurs clips, la scène concernée sera signalée en erreur et ne sera pas considérée comme configurée.
 
+## 4. Résultat de l'exécution locale rapportée le 8 décembre 2026
+
+- [x] Seven-experience setup : 0 nouvelles scènes créées, 2 scènes déjà présentes, menu mis à jour.
+- [x] Audio repair : 7 clips mappés, 7/7 avec une piste audio importée, 0 sans audio.
+- [x] 360 setup : 7/7 scènes configurées, 0 erreur.
+- [x] Project audit : 157 contrôles réussis, 0 erreur, 7 avertissements.
+
+Les deux avertissements `Only one instance of OVRCameraRig should be created at once` provenaient de l'ancien outil qui ouvrait Experience05 et les scènes cibles simultanément. Le helper a été modifié pour ouvrir une seule scène à la fois, sans chargement Additive.
+
+Un écart reste à vérifier : Windows Properties indiquait Experience03 en `1920×1080 @ 30 fps`, mais Unity importe le clip `3840×1080 @ 30 fps`. Le système conserve les dimensions importées de Unity sans redimensionner. Vérifier que c'est bien le fichier local voulu et que la projection SBS produit un rendu cohérent.
+
+Les 7 avertissements du Project Audit sont constitués de :
+- un rappel de vérifier les huit scènes dans le Scene List du Build Profile Meta Quest ;
+- six rapports de ratio source hors de 2:1 (Experience01, 02, 03, 05, 06 et 07). Ces avertissements ne signifient pas automatiquement que les vidéos sont incorrectes ; ils demandent seulement une vérification de projection.
+
 ## 4. Paramètres de projection actuellement choisis
 
 - Mapping : Latitude / Longitude pour les sources présumées panoramiques.
