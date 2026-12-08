@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.InputSystem;
+using XRInputDevice = UnityEngine.XR.InputDevice;
 
 /// <summary>
 /// Hub movement for both Quest controllers and desktop Play Mode testing.
@@ -41,8 +42,8 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     [SerializeField, Range(45f, 85f)] private float desktopMaxLookAngle = 80f;
 
     private CharacterController characterController;
-    private InputDevice leftController;
-    private InputDevice rightController;
+    private XRInputDevice leftController;
+    private XRInputDevice rightController;
     private float verticalVelocity;
     private float nextSnapTurnTime;
     private float desktopPitch;
@@ -141,7 +142,7 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         rightController = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
     }
 
-    private static Vector2 ReadThumbstick(InputDevice device)
+    private static Vector2 ReadThumbstick(XRInputDevice device)
     {
         if (!device.isValid)
         {
