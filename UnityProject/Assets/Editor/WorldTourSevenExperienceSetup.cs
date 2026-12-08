@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Video;
 
 public static class WorldTourSevenExperienceSetup
 {
@@ -129,46 +130,40 @@ public static class WorldTourSevenExperienceSetup
     {
         if (!File.Exists(targetScenePath))
         {
-            throw new FileNotFoundException("Experience07 scene is missing.", targetScenePath);
+            throw new FileNotFoundException("Experience scene is missing.", targetScenePath);
         }
 
-        Scene sourceScene = EditorSceneManager.OpenScene(SourceScenePath, OpenSceneMode.Single);
-        GameObject sourcePlayer = sourceScene.GetRootGameObjects()
+        // Open only the target scene. Do not load a second scene containing an
+        // OVRCameraRig additively: Meta XR warns when multiple rigs are awake.
+        Scene targetScene = EditorSceneManager.OpenScene(
+            targetScenePath, OpenSceneMode.Single);
+
+        GameObject playerObject = targetScene.GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
             .FirstOrDefault(transform => transform.name == "WorldTour_360VideoPlayer")
             ?.gameObject;
 
-        if (sourcePlayer == null)
+        if (playerObject == null)
         {
-            throw new InvalidOperationException(
-                "Experience05 has no WorldTour_360VideoPlayer to use as a template.");
+            playerObject = new GameObject("WorldTour_360VideoPlayer");
+            SceneManager.MoveGameObjectToScene(playerObject, targetScene);
         }
 
-        Scene targetScene = EditorSceneManager.OpenScene(
-            targetScenePath, OpenSceneMode.Additive);
-
-        try
+        // The seven-video setup tool assigns the correct clip, texture,
+        // skybox and controller references immediately after this scene setup.
+        if (playerObject.GetComponent<VideoPlayer>() == null)
         {
-            GameObject existingPlayer = targetScene.GetRootGameObjects()
-                .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
-                .FirstOrDefault(transform => transform.name == "WorldTour_360VideoPlayer")
-                ?.gameObject;
-
-            if (existingPlayer == null)
-            {
-                GameObject clone = UnityEngine.Object.Instantiate(sourcePlayer);
-                clone.name = "WorldTour_360VideoPlayer";
-                clone.transform.SetParent(null);
-                SceneManager.MoveGameObjectToScene(clone, targetScene);
-
-                EditorSceneManager.MarkSceneDirty(targetScene);
-                EditorSceneManager.SaveScene(targetScene);
-            }
+            playerObject.AddComponent<VideoPlayer>();
         }
-        finally
+
+        if (playerObject.GetComponent<AudioSource>() == null)
         {
-            EditorSceneManager.CloseScene(targetScene, true);
+            playerObject.AddComponent<AudioSource>();
         }
+
+        EditorUtility.SetDirty(playerObject);
+        EditorSceneManager.MarkSceneDirty(targetScene);
+        EditorSceneManager.SaveScene(targetScene);
     }
 
     private static void ConfigureRouterInScene(string scenePath)
