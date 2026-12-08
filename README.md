@@ -54,7 +54,7 @@ Les captures Windows ne donnent pas le codec vidéo exact ni le layout stéréos
 Depuis le menu supérieur **VR World Tour** :
 
 - **Create Experience06-07 and Update Seven-Experience Menu** : crée ou répare les scènes 06/07, veille à ce qu'elles conservent un lecteur vidéo, synchronise les sept routeurs et reconstruit les cartes.
-- **Repair Audio Import for All 360 Videos** : active et vérifie l'import des pistes audio.
+- **Repair Audio Import for 7 Project Videos** : active et vérifie l'import des pistes audio.
 - **Configure 360 Video Players in 7 Populated Scenes** : assigne les sept VideoClips, AudioSources, RenderTextures et Skybox Materials en fonction des dimensions réellement importées.
 - **Audit Seven-Experience Project** : vérifie les sept vidéos, les scènes, le menu, le routage, les composants Meta XR et les références audio.
 
