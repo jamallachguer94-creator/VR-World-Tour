@@ -20,15 +20,15 @@ Les sept scènes d'expérience sont alimentées par sept MP4 locaux. `Experience
 
 Ces informations sont relevées dans l'onglet **Propriétés > Détails** de Windows. Elles décrivent les fichiers source ; vérifier les valeurs finales exposées par Unity après import.
 
-| Scène | Résolution | FPS | Durée | Audio |
-|---|---:|---:|---:|---|
-| Experience01 — NASA | 3840×2048 | 30 | 2:56 | Stéréo, 44.1 kHz |
-| Experience02 — Swiss Train | 3840×2160 | 59.94 | 2:58 | Stéréo, 48 kHz |
-| Experience03 — It | 1920×1080 | 30 | 4:33 | Stéréo, 44.1 kHz |
-| Experience04 — BBC | 3840×1920 | 29.97 | 6:23 | Stéréo, 48 kHz |
-| Experience05 — Krusty Krab | 1920×1080 | 24 | 5:16 | Stéréo, 44.1 kHz |
-| Experience06 — Granny | 3840×2048 | 24 | 3:30 | Stéréo, 48 kHz |
-| Experience07 — Anıtkabir | 3840×2048 | 25 | 4:41 | Stéréo, 48 kHz |
+| Scène | Résolution | FPS | Durée | Débit vidéo | Débit total | Audio |
+|---|---:|---:|---:|---:|---:|---|
+| Experience01 — NASA | 3840×2048 | 30 | 2:56 | 11891 kbps | 12051 kbps | 159 kbps, stéréo, 44.1 kHz |
+| Experience02 — Swiss Train | 3840×2160 | 59.94 | 2:58 | 18232 kbps | 18393 kbps | 160 kbps, stéréo, 48 kHz |
+| Experience03 — It | 1920×1080 | 30 | 4:33 | 2203 kbps | 2362 kbps | 159 kbps, stéréo, 44.1 kHz |
+| Experience04 — BBC | 3840×1920 | 29.97 | 6:23 | 3562 kbps | 3723 kbps | 161 kbps, stéréo, 48 kHz |
+| Experience05 — Krusty Krab | 1920×1080 | 24 | 5:16 | 578 kbps | 706 kbps | 128 kbps, stéréo, 44.1 kHz |
+| Experience06 — Granny | 3840×2048 | 24 | 3:30 | 10254 kbps | 10379 kbps | 125 kbps, stéréo, 48 kHz |
+| Experience07 — Anıtkabir | 3840×2048 | 25 | 4:41 | 15197 kbps | 15321 kbps | 123 kbps, stéréo, 48 kHz |
 
 Les captures Windows ne donnent pas le codec vidéo exact ni le layout stéréoscopique. Ne pas déduire Mono/SBS/Over Under à partir du seul ratio d'image. L'outil crée une RenderTexture à la taille native du VideoClip, plafonnée à 4096 pixels sur le côté le plus long ; il n'étire pas le fichier source.
 
