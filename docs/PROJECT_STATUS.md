@@ -6,15 +6,15 @@ Ce document distingue le code présent dans GitHub des opérations qui doivent e
 
 ## 1. Organisation cible : sept scènes vidéo
 
-| Scène | Fichier vidéo attendu | Résolution source | FPS |
-|---|---|---:|---:|
-| Experience01 | NASA — Astronaut Training / Space Walk | 3840×2048 | 30 |
-| Experience02 | Luzern–Interlaken Express | 3840×2160 | 59.94 |
-| Experience03 | It (3V15IB3PC94) | 1920×1080 | 30 |
-| Experience04 | BBC Spacewalk (HEDZV7D4CBQ) | 3840×1920 | 29.97 |
-| Experience05 | SpongeBob / Krusty Krab | 1920×1080 | 24 |
-| Experience06 | Granny VR (W4VPGZJIXUI) | 3840×2048 | 24 |
-| Experience07 | Anitkabir360.mp4 | 3840×2048 | 25 |
+| Scène | Vidéo | Résolution | FPS | Débit vidéo / total | Audio |
+|---|---|---:|---:|---:|---|
+| Experience01 | NASA | 3840×2048 | 30 | 11891 / 12051 kbps | 159 kbps, stéréo, 44.1 kHz |
+| Experience02 | Swiss Train | 3840×2160 | 59.94 | 18232 / 18393 kbps | 160 kbps, stéréo, 48 kHz |
+| Experience03 | It | 1920×1080 | 30 | 2203 / 2362 kbps | 159 kbps, stéréo, 44.1 kHz |
+| Experience04 | BBC Spacewalk | 3840×1920 | 29.97 | 3562 / 3723 kbps | 161 kbps, stéréo, 48 kHz |
+| Experience05 | Krusty Krab | 1920×1080 | 24 | 578 / 706 kbps | 128 kbps, stéréo, 44.1 kHz |
+| Experience06 | Granny VR | 3840×2048 | 24 | 10254 / 10379 kbps | 125 kbps, stéréo, 48 kHz |
+| Experience07 | Anıtkabir360 | 3840×2048 | 25 | 15197 / 15321 kbps | 123 kbps, stéréo, 48 kHz |
 
 Les durées et pistes audio visibles dans les captures Windows :
 - NASA : 2:56, stéréo 44.1 kHz.
