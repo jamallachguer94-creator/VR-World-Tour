@@ -59,20 +59,11 @@ public static class WorldTourSevenExperienceSetup
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             UpdateBuildSettings();
 
-            // Experience07 is a placeholder: remove the copied old video player.
-            Scene placeholder = EditorSceneManager.OpenScene(
-                AddedScenePaths[1], OpenSceneMode.Single);
-            foreach (GameObject root in placeholder.GetRootGameObjects())
-            {
-                Transform player = root.GetComponentsInChildren<Transform>(true)
-                    .FirstOrDefault(t => t.name == "WorldTour_360VideoPlayer");
-                if (player != null)
-                {
-                    UnityEngine.Object.DestroyImmediate(player.gameObject);
-                }
-            }
-            EditorSceneManager.MarkSceneDirty(placeholder);
-            EditorSceneManager.SaveScene(placeholder);
+            // Experience07 is now a populated scene. Older local copies may still
+            // have had their player removed when this scene was a Coming Soon slot.
+            // Restore the player from Experience05 if it is missing; the seven-video
+            // setup tool will replace the copied clip/material with Anitkabir360.
+            EnsureVideoPlayerInScene(AddedScenePaths[1]);
 
             // Every scene contains a fallback router. Keep all serialized arrays in sync
             // so whichever scene is used to start Play Mode can return to a working menu.
@@ -119,15 +110,62 @@ public static class WorldTourSevenExperienceSetup
             "New scenes created: " + created + " / 2\n" +
             "Scenes already existed: " + alreadyExisted + "\n" +
             "Seven-experience menu updated: " + (menuUpdated ? "Yes" : "No") + "\n" +
-            "Experience07: Coming Soon placeholder (no video assigned).";
+            "Experience07: populated video scene (Anitkabir 360).";
 
         if (!string.IsNullOrEmpty(issue)) message += "\n\nIssue: " + issue;
 
-        message += "\n\nExperience06 is copied from Experience05 to preserve Meta XR and the return button. " +
+        message += "\n\nExperience06 and Experience07 use Experience05 as a safe structural template " +
+                   "to preserve Meta XR, the video player, and the return button. " +
                    "Add Experience06 and Experience07 to the active Meta Quest Build Profile Scene List if missing.";
 
         EditorUtility.DisplayDialog("VR World Tour — seven experiences", message, "OK");
         Debug.Log(message);
+    }
+
+    private static void EnsureVideoPlayerInScene(string targetScenePath)
+    {
+        if (!File.Exists(targetScenePath))
+        {
+            throw new FileNotFoundException("Experience07 scene is missing.", targetScenePath);
+        }
+
+        Scene sourceScene = EditorSceneManager.OpenScene(SourceScenePath, OpenSceneMode.Single);
+        GameObject sourcePlayer = sourceScene.GetRootGameObjects()
+            .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+            .FirstOrDefault(transform => transform.name == "WorldTour_360VideoPlayer")
+            ?.gameObject;
+
+        if (sourcePlayer == null)
+        {
+            throw new InvalidOperationException(
+                "Experience05 has no WorldTour_360VideoPlayer to use as a template.");
+        }
+
+        Scene targetScene = EditorSceneManager.OpenScene(
+            targetScenePath, OpenSceneMode.Additive);
+
+        try
+        {
+            GameObject existingPlayer = targetScene.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Transform>(true))
+                .FirstOrDefault(transform => transform.name == "WorldTour_360VideoPlayer")
+                ?.gameObject;
+
+            if (existingPlayer == null)
+            {
+                GameObject clone = UnityEngine.Object.Instantiate(sourcePlayer);
+                clone.name = "WorldTour_360VideoPlayer";
+                clone.transform.SetParent(null);
+                SceneManager.MoveGameObjectToScene(clone, targetScene);
+
+                EditorSceneManager.MarkSceneDirty(targetScene);
+                EditorSceneManager.SaveScene(targetScene);
+            }
+        }
+        finally
+        {
+            EditorSceneManager.CloseScene(targetScene, true);
+        }
     }
 
     private static void ConfigureRouterInScene(string scenePath)
