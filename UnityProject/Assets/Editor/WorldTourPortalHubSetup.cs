@@ -271,6 +271,25 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
                 headProperty.objectReferenceValue = centerEyeCamera.transform;
             }
             locomotionObject.ApplyModifiedPropertiesWithoutUndo();
+
+            WorldTourHubTeleport teleport = rigRoot.GetComponent<WorldTourHubTeleport>();
+            if (teleport == null)
+            {
+                teleport = Undo.AddComponent<WorldTourHubTeleport>(rigRoot.gameObject);
+            }
+
+            SerializedObject teleportObject = new SerializedObject(teleport);
+            SerializedProperty teleportHead = teleportObject.FindProperty("headTransform");
+            if (teleportHead != null)
+            {
+                teleportHead.objectReferenceValue = centerEyeCamera.transform;
+            }
+            SerializedProperty teleportCharacter = teleportObject.FindProperty("characterController");
+            if (teleportCharacter != null)
+            {
+                teleportCharacter.objectReferenceValue = rigRoot.GetComponent<CharacterController>();
+            }
+            teleportObject.ApplyModifiedPropertiesWithoutUndo();
         }
 
         for (int i = 0; i < WorldNames.Length; i++)
