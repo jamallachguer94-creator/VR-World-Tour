@@ -104,9 +104,19 @@ Movement is only enabled in the 3D hub. The 360 video scenes remain fixed-positi
 
 ## Controller interaction troubleshooting
 
-The generator finds and clones the complete nested `ISDK_RayCanvasInteraction` helper from `WorldTour_MainMenuCanvas`, including its `PointableCanvas`, `PointableCanvasElement` and `Surface` children. It then reconnects the cloned `PointableCanvas` to the corresponding generated world-space plaque Canvas and resizes the Surface bounds.
+The generator finds and saves the complete nested `ISDK_RayCanvasInteraction` helper from `WorldTour_MainMenuCanvas` as `Assets/VRWorldTour/Generated/Prefabs/WorldTour_MetaRayCanvasInteraction.prefab`. It then clones this full helper for every destination plaque, including its `PointableCanvas`, `PointableCanvasElement` and `Surface` children. Each cloned `PointableCanvas` is reconnected to its own generated world-space plaque Canvas and the Surface bounds are resized.
 
-This reuses the exact controller-ray interaction configuration already present in the project's MainMenu. If Unity logs that the helper is missing, stop and check that the original MainMenu scene still contains the `ISDK_RayCanvasInteraction` child below `WorldTour_MainMenuCanvas`; do not manually add seven incomplete Surface objects.
+The saved helper prefab makes later hub regeneration safe after the original head-locked menu Canvas has been removed.
+
+If you generated the hub with an earlier version that logged “Meta Ray Canvas Surface template was not found”, the original menu Canvas may already have been removed before the reusable helper prefab was saved. In that case:
+
+1. Save any other work, then open GitHub Desktop.
+2. In the **Changes** tab, locate only `UnityProject/Assets/Scenes/MainMenu.unity`.
+3. Right-click that file and choose **Discard changes**. Do not discard the imported portal prefab or other Assets.
+4. Return to Unity and reopen `Assets/Scenes/MainMenu.unity` from the Project window. Confirm the original Canvas is back.
+5. Pull the latest feature branch and run the hub generator again. It will save the Meta interaction helper prefab before removing the menu.
+
+Do not manually add seven incomplete Surface objects.
 
 Test on the Meta Quest headset after testing in Meta XR Simulator. Confirm that every plaque can be selected and that the scene routing returns to the correct seven destinations.
 
