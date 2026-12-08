@@ -1,117 +1,100 @@
 # État du projet — VR World Tour
 
-Dernière mise à jour : 7 décembre 2026.
+Dernière mise à jour : 8 décembre 2026.
 
-Ce document sépare les éléments présents dans GitHub, les résultats rapportés dans Unity et les validations qui restent à faire.
+Ce document distingue le code présent dans GitHub des opérations qui doivent encore être exécutées dans Unity sur l'ordinateur local.
 
-## 1. Ce qui est présent dans GitHub
+## 1. Organisation cible : sept scènes vidéo
 
-- [x] Projet Unity `UnityProject/`, version `6000.3.24f1`.
-- [x] Meta XR All `210.0.0`, Input System `1.20.0`, XR Management `4.7.0`, OpenXR `1.16.1`.
-- [x] Module Unity Video dans `Packages/manifest.json`.
-- [x] Menu et routeur configurés en code pour sept expériences.
-- [x] Outil Editor pour créer Experience06/07, mettre à jour le routeur et reconstruire sept cartes.
-- [x] Outil Editor pour configurer six lecteurs vidéo (Experience01 à Experience06).
-- [x] Outil Editor pour réparer/vérifier l'import audio.
-- [x] Outil Editor d'audit du projet.
-- [x] Outil Meta XR pour les huit scènes (MainMenu + sept expériences).
-- [x] Configuration Android conservant une seule `UnityPlayerGameActivity`.
+| Scène | Fichier vidéo attendu | Résolution source | FPS |
+|---|---|---:|---:|
+| Experience01 | NASA — Astronaut Training / Space Walk | 3840×2048 | 30 |
+| Experience02 | Luzern–Interlaken Express | 3840×2160 | 59.94 |
+| Experience03 | It (3V15IB3PC94) | 1920×1080 | 30 |
+| Experience04 | BBC Spacewalk (HEDZV7D4CBQ) | 3840×1920 | 29.97 |
+| Experience05 | SpongeBob / Krusty Krab | 1920×1080 | 24 |
+| Experience06 | Granny VR (W4VPGZJIXUI) | 3840×2048 | 24 |
+| Experience07 | Anitkabir360.mp4 | 3840×2048 | 25 |
 
-**Important — scènes :** dans le dernier arbre GitHub audité, `MainMenu` et `Experience01` à `Experience05` sont les fichiers Scene enregistrés. Les fichiers `Experience06.unity` et `Experience07.unity` sont créés localement par l'outil Editor et ne sont pas encore présents dans cet arbre GitHub. Exécuter l'outil puis vérifier/committer les deux scènes.
+Les durées et pistes audio visibles dans les captures Windows :
+- NASA : 2:56, stéréo 44.1 kHz.
+- Swiss Train : 2:58, stéréo 48 kHz.
+- It : 4:33, stéréo 44.1 kHz.
+- BBC : 6:23, stéréo 48 kHz.
+- Krusty Krab : 5:16, stéréo 44.1 kHz.
+- Granny : 3:30, stéréo 48 kHz.
+- Anıtkabir : 4:41, stéréo 48 kHz.
 
-**Important — médias :** les fichiers vidéo sont ignorés par Git. Les six MP4 doivent exister localement dans `Assets/VRWorldTour/Media/360Videos` sur la machine qui ouvre le projet.
+Les captures Windows ne montrent pas le codec vidéo exact, les profils du codec, ni la disposition stéréo. Le ratio seul ne suffit pas à choisir le Mapping ou le 3D Layout.
 
-## 2. Résultats confirmés par l'utilisateur
+## 2. Changements versionnés dans GitHub
 
-- [x] Unity Hub : Android Build Support, Android SDK & NDK Tools et OpenJDK installés pour `6000.3.24f1`.
-- [x] Profil de plateforme Meta Quest sélectionné localement avec Switch Platform.
-- [x] Le Meta XR Project Setup Tool n'affiche plus le Required issue signalé auparavant.
-- [x] Les cinq scènes d'origine ont été préparées et testées dans Meta XR Simulator.
-- [x] Les cinq vidéos initiales ont été importées dans Unity et chacune exposait une piste audio.
-- [x] Une première configuration des cinq lecteurs vidéo a réussi : 5/5 scènes, 0 erreur et 0 vidéo sans audio.
-- [x] La cause d'import WebM/VP9 a été contournée par conversion en MP4/H.264.
-- [x] Une correction a été faite dans le menu pour préserver le helper Meta XR `Surface` lors de la reconstruction des sept cartes.
+- [x] Le menu comporte sept titres : NASA, Swiss Train, It, BBC Spacewalk, Krusty Krab, Granny VR et Anıtkabir 360.
+- [x] L'outil de configuration associe Experience01–07 aux sept vidéos d'origine.
+- [x] Le lecteur vidéo est configuré à partir de la résolution réelle du VideoClip ; la RenderTexture ne force pas un ratio 2:1.
+- [x] L'outil configure la piste audio lorsqu'une piste importée est disponible et journalise résolution, FPS, nombre de pistes audio et layout.
+- [x] L'audit attend maintenant sept scènes vidéo remplies et contrôle aussi les références de scripts manquants.
+- [x] L'outil de création répare les scènes Experience06/07 et restaure leur lecteur vidéo depuis Experience05 si un ancien outil avait retiré le lecteur d'une scène.
+- [x] Le réglage Side by Side d'Experience03 est conservé provisoirement, car le premier test a diminué le nombre de segments visibles.
+- [x] Les documents ne mentionnent plus les remplacements Virtual Plant Cell / Earth 360 / Anıtkabir proposés précédemment comme nouveaux médias : seuls les sept médias fournis par l'utilisateur constituent désormais le plan cible.
 
-**À revalider :** après la reconstruction du menu, l'utilisateur a signalé qu'après un retour au menu, les cartes ne permettaient plus de réouvrir une expérience. La correction de préservation du `Surface` est dans GitHub mais doit être synchronisée puis testée. Ne pas considérer le cycle Back → nouvelle expérience comme validé avant ce retest.
+## 3. Médias locaux
 
-**Audio Granny :** Granny VR a été ajouté après le premier contrôle des cinq pistes audio. Il faut relancer l'outil de réparation audio et vérifier que le sixième VideoClip possède bien sa piste importée.
+Les vidéos MP4 sont exclues de Git par `.gitignore`. Vérifier la présence des sept clips importés dans :
+`Assets/VRWorldTour/Media/360Videos`.
 
-## 3. Vérification statique Android / Meta Quest
+Noms ou tokens utilisés par l'outil :
+- NASA : `nasa`
+- Swiss Train : `nxvqgq7vsns`
+- It : `3v15ib3pc94`
+- BBC : `hedzv7d4cbq`
+- Krusty Krab : `msi5vfpm mse`
+- Granny : `w4vpgzjixui`
+- Anıtkabir : `anitkabir360`
 
-Audit des fichiers versionnés :
+Le script cherche chaque vidéo de façon unique à partir du nom de fichier. Si un token correspond à zéro ou plusieurs clips, la scène concernée sera signalée en erreur et ne sera pas considérée comme configurée.
 
-- [x] Loader OpenXR assigné à Android dans XR Plug-in Management.
-- [x] Oculus Touch Controller Profile activé pour Android.
-- [x] Meta XR Feature et Meta XR Foveation activés dans les paramètres OpenXR Android.
-- [x] Architecture Android ARM64.
-- [x] Manifest Android avec une seule activité `UnityPlayerGameActivity` et la catégorie VR Meta.
-- [x] Nom d'affichage : `VR WORLD TOUR`.
-- [x] Android Minimum SDK version enregistrée : 32.
-- [x] Identifiant Android actuellement : `com.DefaultCompany.VRWORLDTOUR`.
+## 4. Paramètres de projection actuellement choisis
 
-À vérifier localement avant le premier APK :
+- Mapping : Latitude / Longitude pour les sources présumées panoramiques.
+- Image Type : 360°.
+- Experience03 : Side by Side conservé provisoirement après le test utilisateur.
+- Experience01, 02, 04, 05, 06 et 07 : layout actuel conservé ; ne pas conclure qu'il est correct uniquement d'après les dimensions.
+- Rotation : 0 au départ ; modifier seulement si l'orientation de la source l'exige.
 
-- [ ] IL2CPP dans le profil Meta Quest actif.
-- [ ] ARM64 uniquement dans le profil Meta Quest actif.
-- [ ] Les huit scènes dans le Scene List du Build Profile Meta Quest.
-- [ ] Package identifier final choisi avant toute distribution ; `com.DefaultCompany.VRWORLDTOUR` reste un identifiant de test sous DefaultCompany.
-- [ ] Générer un APK Debug de test.
-- [ ] Installer et tester l'APK sur un casque Meta Quest.
+Les réglages restent à valider visuellement dans Meta XR Simulator. Le contenu 360° et le contenu stéréoscopique sont deux propriétés différentes.
 
-Le Target API du projet est réglé sur Auto dans les paramètres versionnés. Ne pas changer ce réglage pour un test local sans vérifier d'abord le Build Profile et les exigences de la destination.
+## 5. Opérations à faire dans Unity après Pull
 
-## 4. Problèmes fonctionnels connus
+1. Pull origin dans GitHub Desktop.
+2. Attendre la fin de la compilation Unity et vérifier qu'il n'y a aucune erreur C#.
+3. Lancer `VR World Tour > Create Experience06-07 and Update Seven-Experience Menu`. Cette version ne supprime plus le lecteur vidéo d'Experience07.
+4. Vérifier que les sept MP4 sont importés dans Unity.
+5. Lancer `Repair Audio Import for All 360 Videos`.
+6. Lancer `Configure 360 Video Players in 7 Populated Scenes`.
+7. Lancer `Audit Seven-Experience Project`.
 
-### Correctif de diagnostic 360° — 7 décembre 2026
+Résultat attendu du setup : `Scenes configured: 7 / 7`, `Scenes with errors: 0` et idéalement `Clips without audio: 0`.
 
-- [x] L'outil de configuration conserve désormais les valeurs manuelles Mapping, Image Type, 3D Layout et Rotation des matériaux panoramiques déjà créés. Une nouvelle exécution ne remet plus systématiquement le 3D Layout à Mono.
-- [x] L'audit affiche les dimensions de chaque source, son ratio et le 3D Layout détecté : Mono/None (0), Side by Side (1) ou Over Under (2).
-- [ ] Confirmer le format réel de chaque fichier vidéo avant de choisir son layout. Le ratio seul ne prouve ni le type stéréo ni la projection.
-- [ ] Rejouer l'audit dans l'Editor Unity après synchronisation de GitHub ; le dépôt ne peut pas confirmer à distance le contenu exact des MP4 ignorés par Git, la compilation locale ou le rendu dans le casque.
+Après l'audit, vérifier manuellement le Scene List du profil **File > Build Profiles > Meta Quest**. Il doit contenir MainMenu et Experience01–Experience07.
 
+## 6. Android / Meta Quest
 
-### Remplacement des trois sources problématiques — 7 décembre 2026
+Vérifications du dépôt :
+- OpenXR et les fonctionnalités Meta Quest sont présentes dans les réglages Android.
+- Architecture Android ARM64.
+- Une seule activité `UnityPlayerGameActivity`.
+- Minimum SDK 32.
+- Identifiant actuel `com.DefaultCompany.VRWORLDTOUR`, à remplacer avant toute distribution publique.
 
-Les trois clips suivants ont été sélectionnés à partir de sources 360° documentées et leurs mappings sont maintenant configurés dans le code :
+À vérifier dans le profil Build :
+- [ ] IL2CPP.
+- [ ] ARM64 uniquement.
+- [ ] Huit scènes dans le Scene List.
+- [ ] APK Debug sans erreur.
+- [ ] Test de lecture des sept vidéos et de leur audio sur le casque.
+- [ ] Test retour au menu puis réouverture d'une expérience.
 
-- `Experience03` : **Virtual Plant Cell — Cell Explore** (Plant Energy Biology, CC BY 3.0).
-- `Experience04` : **Earth 360 — The Call of Science** (NASA/JPL, marqué domaine public sur Wikimedia Commons).
-- `Experience06` : **Anıtkabir 360° panorama** (360TR, CC BY 3.0).
+## 7. Médias non utilisés
 
-Les cartes du menu ont été renommées et les trois jetons de recherche des VideoClips ont été mis à jour. Le matériau Experience03 revient à Mono / None pour la nouvelle source 360 non annoncée comme stéréoscopique.
-
-**À faire localement avant de considérer le remplacement terminé :**
-- [ ] Télécharger les trois sources depuis les pages Wikimedia listées dans `docs/VIDEO_CREDITS.md`.
-- [ ] Convertir les fichiers WebM VP9/Opus en MP4/H.264 et garder le format 360° original ; ne pas recadrer ou étirer.
-- [ ] Enregistrer les fichiers sous les trois noms exacts indiqués dans le README, dans `Assets/VRWorldTour/Media/360Videos`.
-- [ ] Lancer `Repair Audio Import for All 360 Videos`, puis `Configure 360 Video Players in 6 Populated Scenes`.
-- [ ] Lancer l'audit et tester Experience03, Experience04 et Experience06 dans Meta XR Simulator.
-- [ ] Vérifier l'attribution des sources dans la livraison.
-
-Les vidéos sont ignorées par Git : le code et les crédits sont dans le dépôt, mais les fichiers MP4 doivent être présents localement. Les détails de licence et les crédits figurent dans `docs/VIDEO_CREDITS.md`.
-
-### Luminosité
-
-- [x] L'outil règle l'exposition Skybox sur `0.5` pour réduire la luminosité excessive.
-- [ ] Confirmer visuellement le rendu sur chaque vidéo après synchronisation et reconfiguration.
-
-## 5. Outils Editor
-
-Dans le menu supérieur **VR World Tour** :
-
-1. `Create Experience06-07 and Update Seven-Experience Menu`
-2. `Repair Audio Import for All 360 Videos`
-3. `Configure 360 Video Players in 6 Populated Scenes`
-4. `Audit Seven-Experience Project`
-5. `Install Meta XR Camera Rig + UI in All 8 Scenes` — seulement si l'audit indique qu'un rig/Canvas manque.
-
-Ordre conseillé : créer 06/07 → réparer l'audio → configurer les six lecteurs → lancer l'audit → ajouter les scènes manquantes au Scene List Meta Quest → tester les transitions.
-
-## 6. Livraison restante
-
-- [ ] Corriger les projections d'Experience03 et Experience04.
-- [ ] Retester le clic menu après le retour depuis une scène.
-- [ ] Valider les six vidéos et leur audio dans Meta XR Simulator.
-- [ ] Vérifier les huit scènes dans le profil Meta Quest.
-- [ ] Construire un APK.
-- [ ] Tester le casque physique.
+Aucun fichier MP4 n'est supprimé automatiquement par les outils de configuration. Les vidéos sources originales restent locales. Seuls les clips listés dans la configuration ci-dessus sont assignés aux sept scènes du parcours actuel.
