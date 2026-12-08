@@ -65,8 +65,6 @@ public sealed class WorldTourDomeAnimation : MonoBehaviour
 
         if (projectionLines != null && projectionLines.Length > 0)
         {
-            float pulse = 0.86f + 0.14f * Mathf.Sin(elapsed * pulseSpeed);
-
             for (int i = 0; i < projectionLines.Length; i++)
             {
                 LineRenderer line = projectionLines[i];
