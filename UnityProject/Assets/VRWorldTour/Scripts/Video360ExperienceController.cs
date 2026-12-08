@@ -27,6 +27,13 @@ public sealed class Video360ExperienceController : MonoBehaviour
     private Material previousSkyboxMaterial;
     private bool playWhenPrepared;
     private bool isPreparing;
+    public bool HasPreparationFailed { get; private set; }
+
+    public bool CanPrepare =>
+        enabled && videoPlayer != null && videoClip != null && videoTexture != null;
+
+    public bool IsVideoPrepared =>
+        videoPlayer != null && videoPlayer.isPrepared;
 
     private void Awake()
     {
@@ -38,6 +45,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
         if (videoPlayer == null)
         {
             Debug.LogError("Video360ExperienceController requires a VideoPlayer component.", this);
+            HasPreparationFailed = true;
             enabled = false;
             return;
         }
@@ -45,6 +53,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
         if (videoClip == null)
         {
             Debug.LogWarning("No VideoClip is assigned. This experience is waiting for its video.", this);
+            HasPreparationFailed = true;
             enabled = false;
             return;
         }
@@ -52,6 +61,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
         if (videoTexture == null)
         {
             Debug.LogError("Assign a RenderTexture before using this 360 video controller.", this);
+            HasPreparationFailed = true;
             enabled = false;
             return;
         }
@@ -59,6 +69,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
         if (!videoTexture.IsCreated() && !videoTexture.Create())
         {
             Debug.LogError("Unity could not create the 360 video RenderTexture.", this);
+            HasPreparationFailed = true;
             enabled = false;
             return;
         }
@@ -132,6 +143,15 @@ public sealed class Video360ExperienceController : MonoBehaviour
 
     private void Start()
     {
+        // During a portal transition the router owns playback timing. Prepare
+        // the video behind the black overlay; the router starts it when ready.
+        if (ExperienceSceneRouter.Instance != null &&
+            ExperienceSceneRouter.Instance.IsTransitioning)
+        {
+            PrepareForTransition();
+            return;
+        }
+
         if (playOnStart)
         {
             Play();
@@ -140,6 +160,36 @@ public sealed class Video360ExperienceController : MonoBehaviour
         {
             PrepareVideo();
         }
+    }
+
+    public void PrepareForTransition()
+    {
+        if (!CanPrepare)
+        {
+            HasPreparationFailed = true;
+            return;
+        }
+
+        playWhenPrepared = false;
+        PrepareVideo();
+    }
+
+    public void PlayPreparedVideo()
+    {
+        if (!CanPrepare)
+        {
+            return;
+        }
+
+        if (!videoPlayer.isPrepared)
+        {
+            playWhenPrepared = true;
+            PrepareVideo();
+            return;
+        }
+
+        playWhenPrepared = false;
+        videoPlayer.Play();
     }
 
     public void Play()
@@ -223,6 +273,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
     {
         isPreparing = false;
         playWhenPrepared = false;
+        HasPreparationFailed = true;
         Debug.LogError($"360 video playback failed: {message}", this);
     }
 
