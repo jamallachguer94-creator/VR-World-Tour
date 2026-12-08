@@ -1,10 +1,19 @@
 using UnityEngine;
 using UnityEngine.XR;
+using UnityEngine.InputSystem;
 
 /// <summary>
-/// Optional comfort-oriented hub movement using the tracked controller thumbsticks.
-/// Left stick moves relative to the headset's horizontal facing direction;
-/// right stick performs snap turning. Disable this component to keep the hub stationary.
+/// Hub movement for both Quest controllers and desktop Play Mode testing.
+///
+/// VR:
+/// - Left thumbstick moves relative to the headset's horizontal facing.
+/// - Right thumbstick performs snap turning.
+///
+/// Desktop Play Mode:
+/// - WASD moves the player around the hub.
+/// - Hold the right mouse button and move the mouse to look around.
+/// - Left Shift moves faster.
+/// - Escape releases the mouse cursor.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(CharacterController))]
@@ -13,28 +22,44 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     [Header("References")]
     [SerializeField] private Transform headTransform;
 
-    [Header("Movement")]
+    [Header("VR Movement")]
     [SerializeField] private bool enableSmoothMovement = true;
     [SerializeField, Min(0.1f)] private float moveSpeed = 1.4f;
     [SerializeField, Range(0.05f, 0.5f)] private float stickDeadZone = 0.18f;
     [SerializeField, Min(-30f)] private float gravity = -9.81f;
 
-    [Header("Turning")]
+    [Header("VR Turning")]
     [SerializeField] private bool enableSnapTurn = true;
     [SerializeField, Range(15f, 60f)] private float snapTurnAngle = 30f;
     [SerializeField, Range(0.1f, 1f)] private float snapTurnCooldown = 0.28f;
+
+    [Header("Desktop Play Mode Controls")]
+    [SerializeField] private bool enableDesktopPlayModeControls = true;
+    [SerializeField, Min(0.1f)] private float desktopMoveSpeed = 4f;
+    [SerializeField, Min(1f)] private float desktopSprintMultiplier = 2f;
+    [SerializeField, Min(0.1f)] private float desktopMouseSensitivity = 2.2f;
+    [SerializeField, Range(45f, 85f)] private float desktopMaxLookAngle = 80f;
 
     private CharacterController characterController;
     private InputDevice leftController;
     private InputDevice rightController;
     private float verticalVelocity;
     private float nextSnapTurnTime;
+    private float desktopPitch;
+    private bool desktopMouseLookActive;
+    private bool previousCursorVisible;
+    private CursorLockMode previousCursorLockMode;
 
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
         ConfigureCharacterController();
         RefreshDevices();
+
+        if (headTransform != null)
+        {
+            desktopPitch = NormalizeAngle(headTransform.localEulerAngles.x);
+        }
     }
 
     private void OnEnable()
@@ -54,17 +79,51 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
             RefreshDevices();
         }
 
-        Vector2 leftAxis = ReadThumbstick(leftController);
-        Vector2 rightAxis = ReadThumbstick(rightController);
+        Vector2 movementAxis = ReadThumbstick(leftController);
+        Vector2 turnAxis = ReadThumbstick(rightController);
 
-        ApplyMovement(leftAxis);
-        ApplySnapTurn(rightAxis.x);
+        ApplyDesktopControls(ref movementAxis);
+        ApplyMovement(movementAxis);
+        ApplySnapTurn(turnAxis.x);
+    }
+
+    private void OnDisable()
+    {
+        ReleaseDesktopMouseLook();
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+        {
+            ReleaseDesktopMouseLook();
+        }
+    }
+
+    private void OnGUI()
+    {
+        if (!Application.isEditor || !Application.isPlaying ||
+            !enableDesktopPlayModeControls)
+        {
+            return;
+        }
+
+        GUIStyle style = new GUIStyle(GUI.skin.box)
+        {
+            alignment = TextAnchor.MiddleLeft,
+            fontSize = 13,
+            wordWrap = true,
+            padding = new RectOffset(12, 12, 7, 7)
+        };
+
+        GUI.Label(
+            new Rect(14f, 14f, 345f, 56f),
+            "DESKTOP HUB PREVIEW\nWASD: move   SHIFT: sprint   Hold RMB: look   ESC: release mouse",
+            style);
     }
 
     private void ConfigureCharacterController()
     {
-        // The OVRCameraRig root stays at floor level; this capsule surrounds a
-        // standing player while allowing the HMD to move naturally above it.
         characterController.height = 1.75f;
         characterController.radius = 0.28f;
         characterController.center = new Vector3(0f, 0.875f, 0f);
@@ -92,6 +151,94 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
             : Vector2.zero;
     }
 
+    private void ApplyDesktopControls(ref Vector2 movementAxis)
+    {
+        if (!Application.isEditor || !enableDesktopPlayModeControls ||
+            Keyboard.current == null)
+        {
+            ReleaseDesktopMouseLook();
+            return;
+        }
+
+        Keyboard keyboard = Keyboard.current;
+        float horizontal = 0f;
+        float forward = 0f;
+
+        if (keyboard.aKey.isPressed) horizontal -= 1f;
+        if (keyboard.dKey.isPressed) horizontal += 1f;
+        if (keyboard.sKey.isPressed) forward -= 1f;
+        if (keyboard.wKey.isPressed) forward += 1f;
+
+        Vector2 keyboardAxis = new Vector2(horizontal, forward);
+        if (keyboardAxis.sqrMagnitude > 1f)
+        {
+            keyboardAxis.Normalize();
+        }
+
+        // Keyboard input takes priority when the user is actively moving on PC.
+        if (keyboardAxis.sqrMagnitude > 0.001f)
+        {
+            movementAxis = keyboardAxis;
+            if (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed)
+            {
+                movementAxis *= desktopSprintMultiplier;
+            }
+        }
+
+        Mouse mouse = Mouse.current;
+        bool wantsMouseLook = mouse != null && mouse.rightButton.isPressed &&
+                              !keyboard.escapeKey.wasPressedThisFrame;
+
+        if (wantsMouseLook)
+        {
+            if (!desktopMouseLookActive)
+            {
+                previousCursorVisible = Cursor.visible;
+                previousCursorLockMode = Cursor.lockState;
+                desktopMouseLookActive = true;
+                Cursor.visible = false;
+                Cursor.lockState = CursorLockMode.Locked;
+            }
+
+            Vector2 delta = mouse.delta.ReadValue();
+            Transform head = headTransform != null ? headTransform : transform;
+
+            float yaw = delta.x * desktopMouseSensitivity * 0.08f;
+            transform.RotateAround(head.position, Vector3.up, yaw);
+
+            desktopPitch = Mathf.Clamp(
+                desktopPitch - delta.y * desktopMouseSensitivity * 0.08f,
+                -desktopMaxLookAngle,
+                desktopMaxLookAngle);
+
+            if (headTransform != null)
+            {
+                headTransform.localRotation = Quaternion.Euler(desktopPitch, 0f, 0f);
+            }
+        }
+        else
+        {
+            ReleaseDesktopMouseLook();
+        }
+
+        if (keyboard.escapeKey.wasPressedThisFrame)
+        {
+            ReleaseDesktopMouseLook();
+        }
+    }
+
+    private void ReleaseDesktopMouseLook()
+    {
+        if (!desktopMouseLookActive)
+        {
+            return;
+        }
+
+        Cursor.lockState = previousCursorLockMode;
+        Cursor.visible = previousCursorVisible;
+        desktopMouseLookActive = false;
+    }
+
     private void ApplyMovement(Vector2 axis)
     {
         if (!enableSmoothMovement)
@@ -117,7 +264,8 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         }
 
         Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
-        Vector3 horizontalVelocity = (forward * axis.y + right * axis.x) * moveSpeed;
+        float speed = axis.magnitude > 1.01f ? desktopMoveSpeed : moveSpeed;
+        Vector3 horizontalVelocity = (forward * axis.y + right * axis.x) * speed;
 
         if (characterController.isGrounded && verticalVelocity < 0f)
         {
@@ -144,5 +292,11 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         Transform head = headTransform != null ? headTransform : transform;
         transform.RotateAround(head.position, Vector3.up, direction * snapTurnAngle);
         nextSnapTurnTime = Time.time + snapTurnCooldown;
+    }
+
+    private static float NormalizeAngle(float angle)
+    {
+        if (angle > 180f) angle -= 360f;
+        return angle;
     }
 }
