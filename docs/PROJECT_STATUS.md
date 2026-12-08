@@ -70,7 +70,7 @@ Les réglages restent à valider visuellement dans Meta XR Simulator. Le contenu
 2. Attendre la fin de la compilation Unity et vérifier qu'il n'y a aucune erreur C#.
 3. Lancer `VR World Tour > Create Experience06-07 and Update Seven-Experience Menu`. Cette version ne supprime plus le lecteur vidéo d'Experience07.
 4. Vérifier que les sept MP4 sont importés dans Unity.
-5. Lancer `Repair Audio Import for All 360 Videos`.
+5. Lancer `Repair Audio Import for 7 Project Videos`.
 6. Lancer `Configure 360 Video Players in 7 Populated Scenes`.
 7. Lancer `Audit Seven-Experience Project`.
 
