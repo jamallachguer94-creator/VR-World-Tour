@@ -29,11 +29,11 @@ public sealed class MainMenuUIController : MonoBehaviour
     {
         "NASA SPACEWALK",
         "SWISS TRAIN",
-        "VIRTUAL PLANT CELL",
-        "EARTH 360 EXPLORER",
+        "IT 360",
+        "BBC SPACEWALK",
         "KRUSTY KRAB",
-        "ANITKABIR 360",
-        "COMING SOON"
+        "GRANNY VR",
+        "ANITKABIR 360"
     };
 
     private static readonly Vector2[] CardPositions =
