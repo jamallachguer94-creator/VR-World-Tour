@@ -102,8 +102,8 @@ The desktop look controls only run in the Unity Editor while the application is 
 
 - **Left controller thumbstick:** smooth movement around the hub.
 - **Right controller thumbstick left/right:** snap turn.
-- **Right controller ray + trigger:** aim at the floor to show the cyan landing marker, then press the trigger to teleport. The ray only accepts upward-facing floor surfaces; walls and the roof block teleporting.
-- **Controller ray over `AIM HERE • INFO`:** reveal the parchment card. Press the trigger while aiming at the card to enter that destination.
+- **Right controller ray + A button:** aim at the floor to show the cyan landing marker, then press A to teleport. The ray only accepts upward-facing floor surfaces; walls and the roof block teleporting.
+- **Controller ray over `AIM HERE • INFO`:** reveal the parchment card. Press the right trigger while aiming at the card to enter that destination.
 - `WorldTourHubLocomotion` controls smooth movement and turning; `WorldTourHubTeleport` controls ray teleport. Both are attached to `OVRCameraRig` by the hub generator.
 
 ### In desktop Play Mode
