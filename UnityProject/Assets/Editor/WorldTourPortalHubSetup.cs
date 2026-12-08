@@ -168,6 +168,19 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         GameObject hubRoot = new GameObject(HubRootName);
         Undo.RegisterCreatedObjectUndo(hubRoot, "Create VR World Tour Portal Hub");
 
+        // Add a generated ambient soundtrack. The runtime script synthesizes
+        // its own calm 24-second loop, so no audio file needs to be downloaded.
+        WorldTourAmbientMusic ambientMusic =
+            Undo.AddComponent<WorldTourAmbientMusic>(hubRoot);
+        AudioSource ambientSource = hubRoot.GetComponent<AudioSource>();
+        if (ambientSource != null)
+        {
+            ambientSource.playOnAwake = false;
+            ambientSource.loop = true;
+            ambientSource.spatialBlend = 0f;
+            ambientSource.volume = 0.24f;
+        }
+
         BuildEnvironment(
             hubRoot.transform,
             stoneMaterial,
