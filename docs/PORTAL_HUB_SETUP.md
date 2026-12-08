@@ -13,7 +13,9 @@ The editor tool:
 - Adds a colored animated energy swirl and a destination plaque beside each portal.
 - Reuses the existing Meta Interaction SDK Canvas `Surface` helper for controller-ray selection.
 - Connects each plaque to `Experience01` through `Experience07`.
-- Adds optional left-stick smooth movement and right-stick snap turning to the `OVRCameraRig`.
+- Adds Quest controller locomotion (left stick) and snap turning (right stick).
+- Adds desktop Play Mode preview controls: WASD movement, Shift sprint, and hold the right mouse button to look around with the mouse.
+- Adds an original generated ambient music loop (soft sustained chords and sparse chimes); no music download is required.
 
 The generator is rerunnable: it removes its previous `VRWorldTour_PortalHub` and replaces it. It also removes the old menu canvas only after cloning its Meta `Surface` helper into the seven new plaques.
 
@@ -76,10 +78,27 @@ The generated PNG texture, dome mesh and materials are saved under `Assets/VRWor
 
 ## Controls
 
+### In Unity Editor Play Mode (desktop preview)
+
+Click inside the **Game** tab so it has focus:
+
+- **W / A / S / D:** move around the auditorium.
+- **Hold right mouse button and move the mouse:** look up, down and around.
+- **Left Shift:** sprint.
+- **Escape:** release the mouse cursor.
+
+The desktop look controls only run in the Unity Editor while the application is playing. They are intended for checking the dome and room from the Game view, not as a replacement for VR head tracking.
+
+### In VR on Quest
+
 - **Left controller thumbstick:** smooth movement around the hub.
 - **Right controller thumbstick left/right:** snap turn.
 - **Point at a portal plaque and press the controller select/trigger:** open that destination.
 - The `WorldTourHubLocomotion` component can be disabled on `OVRCameraRig` to make the hub stationary. Its speed, dead zone and turning angle are exposed in the Inspector.
+
+### Ambient music
+
+The generator adds `WorldTourAmbientMusic` and an `AudioSource` to the hub root. The script synthesizes a gentle 24-second ambient loop at runtime using warm sustained chords and sparse bell-like notes. The source is 2D (non-spatial) so it remains evenly audible as the player moves around the room. Volume is adjustable on the `WorldTourAmbientMusic` component in the Inspector. No external music file is needed.
 
 Movement is only enabled in the 3D hub. The 360 video scenes remain fixed-position video experiences: users can look around, but the video does not contain a walkable 3D reconstruction of the filmed location.
 
