@@ -495,6 +495,26 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         domeRim.GetComponent<Renderer>().sharedMaterial = trim;
         UnityEngine.Object.DestroyImmediate(domeRim.GetComponent<Collider>());
 
+        // Segment colliders keep joystick locomotion inside the enclosed lower room.
+        const int wallColliderSegments = 32;
+        float wallSegmentLength = (Mathf.PI * 2f * radius / wallColliderSegments) + 0.18f;
+        for (int i = 0; i < wallColliderSegments; i++)
+        {
+            float angle = (i + 0.5f) * (360f / wallColliderSegments);
+            float radians = angle * Mathf.Deg2Rad;
+            Vector3 radial = new Vector3(Mathf.Sin(radians), 0f, Mathf.Cos(radians));
+
+            GameObject wallCollider = new GameObject(
+                "Dome_Wall_Collider_" + (i + 1).ToString("00"));
+            wallCollider.transform.SetParent(parent, false);
+            wallCollider.transform.localPosition = radial * (radius - 0.22f) +
+                                                   new Vector3(0f, wallHeight * 0.5f, 0f);
+            wallCollider.transform.localRotation = Quaternion.LookRotation(-radial, Vector3.up);
+
+            BoxCollider box = wallCollider.AddComponent<BoxCollider>();
+            box.size = new Vector3(wallSegmentLength, wallHeight, 0.75f);
+        }
+
         // Interior columns/pilasters sit close to the wall, not among the portals.
         int columnCount = Mathf.RoundToInt(16f * Mathf.Clamp01(decorationAmount));
         for (int i = 0; i < columnCount; i++)
