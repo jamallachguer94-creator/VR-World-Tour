@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -17,6 +18,7 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
     public WorldTourPortalVisual portalVisual;
 
     private Button button;
+    private bool isOpening;
 
     private void Awake()
     {
@@ -28,14 +30,14 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
             return;
         }
 
-        button.onClick.AddListener(OpenExperience);
+        button.onClick.AddListener(BeginOpenExperience);
     }
 
     private void OnDestroy()
     {
         if (button != null)
         {
-            button.onClick.RemoveListener(OpenExperience);
+            button.onClick.RemoveListener(BeginOpenExperience);
         }
     }
 
@@ -55,8 +57,13 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
         }
     }
 
-    private void OpenExperience()
+    private void BeginOpenExperience()
     {
+        if (isOpening)
+        {
+            return;
+        }
+
         ExperienceSceneRouter router = ExperienceSceneRouter.Instance;
         if (router == null)
         {
@@ -69,6 +76,19 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
             return;
         }
 
+        isOpening = true;
+        StartCoroutine(ActivateAndOpen(router));
+    }
+
+    private IEnumerator ActivateAndOpen(ExperienceSceneRouter router)
+    {
+        if (portalVisual != null)
+        {
+            portalVisual.PlayActivation();
+        }
+
+        // Give the player a short visual confirmation before changing scenes.
+        yield return new WaitForSeconds(0.45f);
         router.OpenExperience(experienceIndex);
     }
 }
