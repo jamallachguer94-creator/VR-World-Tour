@@ -38,7 +38,7 @@ Vérifier que les scènes sont présentes, que les routeurs comportent sept noms
 ### Étape C — Configurer les sept vidéos
 
 1. Vérifier les sept MP4 dans `Assets/VRWorldTour/Media/360Videos`.
-2. Exécuter `Repair Audio Import for All 360 Videos`.
+2. Exécuter `Repair Audio Import for 7 Project Videos`.
 3. Exécuter `Configure 360 Video Players in 7 Populated Scenes`.
 4. Confirmer que les sept scènes possèdent un VideoClip, une RenderTexture, un matériau panoramique et un AudioSource.
 5. Comparer les dimensions et FPS importés avec les propriétés Windows communiquées.
