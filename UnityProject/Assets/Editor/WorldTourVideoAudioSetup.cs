@@ -1,16 +1,25 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Video;
 
 /// <summary>
-/// Enables embedded audio import for all video clips in the VR World Tour
-/// 360 video folder, then verifies that Unity exposes an audio track.
+/// Enables embedded audio import only for the seven mapped project videos,
+/// leaving unrelated MP4 files in the media folder untouched.
 /// </summary>
 public static class WorldTourVideoAudioSetup
 {
     private const string VideoFolder = "Assets/VRWorldTour/Media/360Videos";
 
-    [MenuItem("VR World Tour/Repair Audio Import for All 360 Videos")]
+    private static readonly string[] ProjectVideoTokens =
+    {
+        "nasa", "nxvqgq7vsns", "3v15ib3pc94", "hedzv7d4cbq",
+        "msi5vfpm mse", "w4vpgzjixui", "anitkabir360"
+    };
+
+    [MenuItem("VR World Tour/Repair Audio Import for 7 Project Videos")]
     public static void RepairAudioImportForAllVideos()
     {
         if (!AssetDatabase.IsValidFolder(VideoFolder))
@@ -23,13 +32,49 @@ public static class WorldTourVideoAudioSetup
             return;
         }
 
-        string[] videoGuids = AssetDatabase.FindAssets("t:VideoClip", new[] { VideoFolder });
-        if (videoGuids.Length == 0)
+        string[] allVideoGuids = AssetDatabase.FindAssets("t:VideoClip", new[] { VideoFolder });
+        if (allVideoGuids.Length == 0)
         {
             EditorUtility.DisplayDialog(
                 "No video clips found",
                 "No imported VideoClip assets were found in " + VideoFolder + ".\n\n" +
                 "Wait for Unity to finish importing the MP4 files, then run this command again.",
+                "OK");
+            return;
+        }
+
+        List<string> mappedPaths = new List<string>();
+        List<string> mappingProblems = new List<string>();
+
+        foreach (string token in ProjectVideoTokens)
+        {
+            string normalizedToken = token.Replace(" ", "").ToLowerInvariant();
+            List<string> matches = allVideoGuids
+                .Select(AssetDatabase.GUIDToAssetPath)
+                .Where(assetPath =>
+                    Path.GetFileNameWithoutExtension(assetPath)
+                        .Replace(" ", "")
+                        .ToLowerInvariant()
+                        .Contains(normalizedToken))
+                .ToList();
+
+            if (matches.Count == 1)
+            {
+                mappedPaths.Add(matches[0]);
+            }
+            else
+            {
+                mappingProblems.Add(
+                    token + " → " + matches.Count + " matching imported clip(s).");
+            }
+        }
+
+        if (mappedPaths.Count == 0)
+        {
+            EditorUtility.DisplayDialog(
+                "No mapped project videos found",
+                "None of the seven configured video tokens matched an imported VideoClip. " +
+                "Check file names and wait for Unity to finish importing.",
                 "OK");
             return;
         }
@@ -42,13 +87,13 @@ public static class WorldTourVideoAudioSetup
 
         try
         {
-            for (int i = 0; i < videoGuids.Length; i++)
+            for (int i = 0; i < mappedPaths.Count; i++)
             {
-                string assetPath = AssetDatabase.GUIDToAssetPath(videoGuids[i]);
+                string assetPath = mappedPaths[i];
                 EditorUtility.DisplayProgressBar(
                     "Repairing 360 video audio",
                     "Checking " + System.IO.Path.GetFileName(assetPath),
-                    (float)i / videoGuids.Length);
+                    (float)i / mappedPaths.Count);
 
                 VideoClipImporter importer = AssetImporter.GetAtPath(assetPath) as VideoClipImporter;
                 if (importer == null)
@@ -93,11 +138,17 @@ public static class WorldTourVideoAudioSetup
         AssetDatabase.SaveAssets();
 
         string message =
-            "Video clips checked: " + videoGuids.Length + "\n" +
+            "Video assets found in folder: " + allVideoGuids.Length + "\n" +
+            "Mapped project videos checked: " + mappedPaths.Count + " / " + ProjectVideoTokens.Length + "\n" +
             "Import Audio enabled now: " + updated + "\n" +
             "Already enabled: " + alreadyEnabled + "\n" +
             "Clips with an imported audio track: " + clipsWithAudio + "\n" +
             "Clips without an imported audio track: " + clipsWithoutAudio;
+
+        if (mappingProblems.Count > 0)
+        {
+            message += "\n\nMapping problems:\n- " + string.Join("\n- ", mappingProblems);
+        }
 
         if (importersNotFound > 0)
         {
