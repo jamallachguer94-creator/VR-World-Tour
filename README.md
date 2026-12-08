@@ -1,26 +1,36 @@
 # VR World Tour
 
-Projet Unity VR destiné à Meta Quest, avec un menu d'accueil et **sept emplacements d'expérience**.
+Projet Unity VR destiné à Meta Quest, avec **sept expériences vidéo 360°** et un menu principal.
 
-## Organisation actuelle
+## Les sept expériences
 
-- `MainMenu` : menu d'accueil à sept cartes.
-- `Experience01` à `Experience06` : six expériences vidéo 360°.
-- `Experience07` : emplacement `Coming Soon`, sans vidéo assignée pour l'instant.
-
-Répartition prévue des six vidéos actuellement raccordées :
-
-| Scène | Contenu |
+| Scène | Vidéo |
 |---|---|
 | `Experience01` | NASA — Astronaut Training / Space Walk |
 | `Experience02` | Luzern–Interlaken Express — Switzerland |
-| `Experience03` | Virtual Plant Cell — 360° éducatif |
-| `Experience04` | Earth 360 — NASA/JPL, Groenland et récifs coralliens |
-| `Experience05` | SpongeBob — Krusty Krab |
-| `Experience06` | Anıtkabir — visite panoramique 360° |
-| `Experience07` | Coming Soon |
+| `Experience03` | It — 360° |
+| `Experience04` | BBC — Spacewalk |
+| `Experience05` | SpongeBob — Take a 360° VR Tour of the Krusty Krab |
+| `Experience06` | Granny VR 360 |
+| `Experience07` | Anıtkabir 360° Panorama |
 
-Le menu et le routeur prennent en charge sept expériences. Les outils Editor créent les scènes 06/07 à partir de la scène 05, mettent à jour le menu et ajoutent les entrées aux Build Settings. Les deux scènes doivent ensuite être vérifiées dans le Scene List du profil Meta Quest.
+Les sept scènes d'expérience sont alimentées par sept MP4 locaux. `Experience07` n'est plus un emplacement Coming Soon : l'outil de création restaure aussi son objet vidéo si une ancienne copie locale l'avait supprimé.
+
+## Métadonnées vidéo communiquées
+
+Ces informations sont relevées dans l'onglet **Propriétés > Détails** de Windows. Elles décrivent les fichiers source ; vérifier les valeurs finales exposées par Unity après import.
+
+| Scène | Résolution | FPS | Durée | Audio |
+|---|---:|---:|---:|---|
+| Experience01 — NASA | 3840×2048 | 30 | 2:56 | Stéréo, 44.1 kHz |
+| Experience02 — Swiss Train | 3840×2160 | 59.94 | 2:58 | Stéréo, 48 kHz |
+| Experience03 — It | 1920×1080 | 30 | 4:33 | Stéréo, 44.1 kHz |
+| Experience04 — BBC | 3840×1920 | 29.97 | 6:23 | Stéréo, 48 kHz |
+| Experience05 — Krusty Krab | 1920×1080 | 24 | 5:16 | Stéréo, 44.1 kHz |
+| Experience06 — Granny | 3840×2048 | 24 | 3:30 | Stéréo, 48 kHz |
+| Experience07 — Anıtkabir | 3840×2048 | 25 | 4:41 | Stéréo, 48 kHz |
+
+Les captures Windows ne donnent pas le codec vidéo exact ni le layout stéréoscopique. Ne pas déduire Mono/SBS/Over Under à partir du seul ratio d'image. L'outil crée une RenderTexture à la taille native du VideoClip, plafonnée à 4096 pixels sur le côté le plus long ; il n'étire pas le fichier source.
 
 ## Environnement
 
@@ -43,27 +53,21 @@ Le menu et le routeur prennent en charge sept expériences. Les outils Editor cr
 
 Depuis le menu supérieur **VR World Tour** :
 
-- **Create Experience06-07 and Update Seven-Experience Menu** : crée les deux scènes manquantes, actualise les sept cartes et le routeur.
-- **Configure 360 Video Players in 6 Populated Scenes** : crée et assigne le lecteur, l'audio, la RenderTexture et le Skybox pour les six scènes vidéo.
+- **Create Experience06-07 and Update Seven-Experience Menu** : crée ou répare les scènes 06/07, veille à ce qu'elles conservent un lecteur vidéo, synchronise les sept routeurs et reconstruit les cartes.
 - **Repair Audio Import for All 360 Videos** : active et vérifie l'import des pistes audio.
-- **Audit Seven-Experience Project** : vérifie les scènes, les Build Settings, le menu, les composants Meta XR et les références vidéo/audio.
-- **Install Meta XR Camera Rig + UI in All 8 Scenes** : outil de réparation XR si une scène n'a pas le rig ou son Canvas.
+- **Configure 360 Video Players in 7 Populated Scenes** : assigne les sept VideoClips, AudioSources, RenderTextures et Skybox Materials en fonction des dimensions réellement importées.
+- **Audit Seven-Experience Project** : vérifie les sept vidéos, les scènes, le menu, le routage, les composants Meta XR et les références audio.
 
-Exécuter d'abord la création des scènes 06/07, puis la configuration des six lecteurs vidéo. Le rapport d'audit aide à repérer ce qui reste incomplet.
+Ordre conseillé : créer/réparer les scènes 06/07 → vérifier l'import audio → configurer les sept lecteurs → lancer l'audit → tester les sept scènes dans Meta XR Simulator.
 
 ## Médias 360°
 
-Les fichiers vidéo lourds restent dans `Assets/VRWorldTour/Media/360Videos` et sont volontairement ignorés par Git. Chaque machine qui clone le dépôt doit y importer ses propres fichiers MP4/H.264.
+Les fichiers vidéo restent dans `Assets/VRWorldTour/Media/360Videos` et sont volontairement ignorés par Git. Chaque MP4 doit être présent localement dans ce dossier. Le script identifie les clips par les noms de fichiers ou leurs identifiants présents dans les noms.
 
-Pour les trois scènes remplacées, utiliser ces noms de fichiers exacts après conversion en MP4/H.264 :
-- `VirtualPlantCell360.mp4` → Experience03.
-- `Earth360CallOfScience.mp4` → Experience04.
-- `Anitkabir360.mp4` → Experience06.
-
-Les sources et crédits/licences sont documentés dans [docs/VIDEO_CREDITS.md](docs/VIDEO_CREDITS.md). Les trois sources originales sont publiées en WebM VP9/Opus et doivent être converties pour suivre le format MP4/H.264 déjà utilisé par le projet. Ne pas forcer un redimensionnement ni modifier le 3D Layout sans vérifier l'image source.
+Ne pas recadrer ni étirer les vidéos pour leur imposer un ratio 2:1. Le matériau `Experience03_360Skybox` conserve provisoirement le layout Side by Side, car le premier essai a réduit le fractionnement observé, mais le rendu final doit encore être validé. Les autres matériaux gardent leurs layouts actuels jusqu'à confirmation visuelle.
 
 ## Préparation Android
 
 Consulter [docs/ANDROID_BUILD_TEST.md](docs/ANDROID_BUILD_TEST.md) pour vérifier le profil Meta Quest, les huit scènes, IL2CPP/ARM64 et générer un APK de test.
 
-Consulter [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) pour distinguer les éléments présents dans GitHub, les validations locales et les tâches qui restent.
+Consulter [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) pour distinguer les changements versionnés, les vérifications locales et les tâches restantes.
