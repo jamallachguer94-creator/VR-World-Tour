@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -5,6 +6,10 @@ using UnityEngine.SceneManagement;
 public sealed class ExperienceSceneRouter : MonoBehaviour
 {
     private const int RequiredExperienceCount = 7;
+    private const float MinimumTransitionSeconds = 5f;
+    private const float FadeDurationSeconds = 0.95f;
+    private const float VideoPrepareTimeoutSeconds = 22f;
+
     public static ExperienceSceneRouter Instance { get; private set; }
 
     [Header("Scene names (must match the active Build Profile)")]
@@ -17,6 +22,9 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
     };
 
     private bool isLoading;
+    private WorldTourSceneTransitionOverlay transitionOverlay;
+
+    public bool IsTransitioning { get; private set; }
 
     private void Awake()
     {
@@ -28,6 +36,14 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
+        transitionOverlay = GetComponent<WorldTourSceneTransitionOverlay>();
+        if (transitionOverlay == null)
+        {
+            transitionOverlay = gameObject.AddComponent<WorldTourSceneTransitionOverlay>();
+        }
+
+        transitionOverlay.Initialize();
     }
 
     public void OpenExperience01() => OpenExperience(0);
@@ -54,17 +70,27 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
             return;
         }
 
-        LoadSceneByName(experienceSceneNames[index]);
+        string[] displayNames =
+        {
+            "DESTINATION 01", "DESTINATION 02", "DESTINATION 03",
+            "DESTINATION 04", "DESTINATION 05", "DESTINATION 06",
+            "DESTINATION 07"
+        };
+
+        BeginTransition(experienceSceneNames[index], displayNames[index], true);
     }
 
     public void ReturnToMainMenu()
     {
-        LoadSceneByName(mainMenuSceneName);
+        BeginTransition(mainMenuSceneName, "VR WORLD TOUR HUB", false);
     }
 
-    private void LoadSceneByName(string sceneName)
+    private void BeginTransition(string sceneName, string displayName, bool waitFor360Video)
     {
-        if (isLoading) return;
+        if (isLoading)
+        {
+            return;
+        }
 
         if (string.IsNullOrWhiteSpace(sceneName))
         {
@@ -73,30 +99,132 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         }
 
         sceneName = sceneName.Trim();
-        if (SceneManager.GetActiveScene().name == sceneName) return;
+        if (SceneManager.GetActiveScene().name == sceneName)
+        {
+            return;
+        }
 
         if (!Application.CanStreamedLevelBeLoaded(sceneName))
         {
             Debug.LogError(
                 $"Scene '{sceneName}' is not available in the active Build Profile. " +
-                "Create it in Unity and add it to the active Build Profile.",
+                "Add the scene to the active Build Profile before selecting this gate.",
                 this);
             return;
         }
 
-        AsyncOperation loadOperation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+        StartCoroutine(LoadSceneWithPortalTransition(
+            sceneName,
+            displayName,
+            waitFor360Video));
+    }
+
+    private IEnumerator LoadSceneWithPortalTransition(
+        string sceneName,
+        string displayName,
+        bool waitFor360Video)
+    {
+        isLoading = true;
+        IsTransitioning = true;
+
+        float transitionStartTime = Time.unscaledTime;
+
+        if (transitionOverlay == null)
+        {
+            transitionOverlay = GetComponent<WorldTourSceneTransitionOverlay>();
+            if (transitionOverlay == null)
+            {
+                transitionOverlay = gameObject.AddComponent<WorldTourSceneTransitionOverlay>();
+            }
+
+            transitionOverlay.Initialize();
+        }
+
+        transitionOverlay.SetDestination(displayName);
+        yield return transitionOverlay.FadeToBlack(FadeDurationSeconds);
+
+        AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+            sceneName,
+            LoadSceneMode.Single);
+
         if (loadOperation == null)
         {
             Debug.LogError($"Unity could not start loading scene '{sceneName}'.", this);
-            return;
+            yield return transitionOverlay.FadeFromBlack(FadeDurationSeconds);
+            FinishTransition();
+            yield break;
         }
 
-        isLoading = true;
-        loadOperation.completed += _ => isLoading = false;
+        while (!loadOperation.isDone)
+        {
+            yield return null;
+        }
+
+        // Allow the destination scene's Awake/Start methods to register the video player.
+        yield return null;
+
+        if (waitFor360Video)
+        {
+            Video360ExperienceController videoController =
+                FindFirstObjectByType<Video360ExperienceController>();
+
+            if (videoController != null && videoController.CanPrepare)
+            {
+                videoController.PrepareForTransition();
+
+                float prepareStartTime = Time.unscaledTime;
+                while (!videoController.IsVideoPrepared &&
+                       !videoController.HasPreparationFailed &&
+                       Time.unscaledTime - prepareStartTime < VideoPrepareTimeoutSeconds)
+                {
+                    yield return null;
+                }
+
+                if (videoController.IsVideoPrepared)
+                {
+                    // Start the panoramic video while the transition overlay is still black.
+                    videoController.PlayPreparedVideo();
+                }
+                else
+                {
+                    Debug.LogError(
+                        "The destination 360 video did not prepare before the transition timeout. " +
+                        "The scene will still be revealed; check its VideoClip, RenderTexture and VideoPlayer setup.",
+                        videoController);
+                }
+            }
+            else
+            {
+                Debug.LogError(
+                    "The selected experience scene has no configured Video360ExperienceController. " +
+                    "Run VR World Tour > Configure 360 Video Players in 7 Populated Scenes.",
+                    videoController);
+            }
+        }
+
+        float elapsed = Time.unscaledTime - transitionStartTime;
+        float timeBeforeReveal = MinimumTransitionSeconds - elapsed - FadeDurationSeconds;
+
+        if (timeBeforeReveal > 0f)
+        {
+            yield return new WaitForSecondsRealtime(timeBeforeReveal);
+        }
+
+        yield return transitionOverlay.FadeFromBlack(FadeDurationSeconds);
+        FinishTransition();
+    }
+
+    private void FinishTransition()
+    {
+        IsTransitioning = false;
+        isLoading = false;
     }
 
     private void OnDestroy()
     {
-        if (Instance == this) Instance = null;
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
 }
