@@ -515,6 +515,27 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         floor.transform.localScale = new Vector3(radius * 2f, 0.17f, radius * 2f);
         floor.GetComponent<Renderer>().sharedMaterial = stone;
 
+        // CreatePrimitive(Cylinder) adds a CapsuleCollider. Under this very
+        // flat, wide transform (36 x 0.17 x 36 by default), that capsule is
+        // not a reliable walkable floor. Replace it with the actual cylinder
+        // mesh collider so the collision surface matches the visible platform.
+        CapsuleCollider primitiveCapsule = floor.GetComponent<CapsuleCollider>();
+        if (primitiveCapsule != null)
+        {
+            UnityEngine.Object.DestroyImmediate(primitiveCapsule);
+        }
+
+        MeshFilter floorMeshFilter = floor.GetComponent<MeshFilter>();
+        if (floorMeshFilter == null || floorMeshFilter.sharedMesh == null)
+        {
+            throw new InvalidOperationException(
+                "The generated Hub_Floor has no mesh to use for its floor collider.");
+        }
+
+        MeshCollider floorMeshCollider = floor.AddComponent<MeshCollider>();
+        floorMeshCollider.sharedMesh = floorMeshFilter.sharedMesh;
+        floorMeshCollider.convex = false;
+
         GameObject innerDisk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         innerDisk.name = "Hub_Central_Pattern";
         innerDisk.transform.SetParent(parent, false);
