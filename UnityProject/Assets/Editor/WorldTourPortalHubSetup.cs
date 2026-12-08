@@ -448,7 +448,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         }
 
         // Keep the existing directional light; add a modest hub fill only if needed.
-        if (FindObjectOfType<Light>() == null)
+        if (UnityEngine.Object.FindFirstObjectByType<Light>() == null)
         {
             GameObject lightObject = new GameObject("Hub_Directional_Light");
             Light light = lightObject.AddComponent<Light>();
@@ -491,10 +491,18 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             if (instance != null)
             {
                 Undo.RegisterCreatedObjectUndo(instance, "Place Portal Model");
+
+                // Keep the imported prefab's authored orientation and scale.
+                // GLB imports often use a root correction (for example X = -90
+                // degrees) and a non-unit scale. Resetting those values here can
+                // make the portal lie down or become unexpectedly large.
+                Quaternion authoredRotation = instance.transform.localRotation;
+                Vector3 authoredScale = instance.transform.localScale;
+
                 instance.transform.SetParent(portalRoot.transform, false);
                 instance.transform.localPosition = Vector3.zero;
-                instance.transform.localRotation = Quaternion.identity;
-                instance.transform.localScale = Vector3.one * portalModelScale;
+                instance.transform.localRotation = authoredRotation;
+                instance.transform.localScale = authoredScale * portalModelScale;
             }
             else
             {
