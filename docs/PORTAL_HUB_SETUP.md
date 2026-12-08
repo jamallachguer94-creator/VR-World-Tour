@@ -1,0 +1,84 @@
+# 3D portal hub setup
+
+This feature branch adds a generated 3D destination hub to the existing `MainMenu` scene.
+
+## What the generator creates
+
+Use **VR World Tour > Create 3D Portal Hub** in Unity.
+
+The editor tool:
+- Replaces the head-locked seven-card menu with seven world-anchored portal locations.
+- Builds a circular stone platform, a central floor design, seven approach paths and simple perimeter columns.
+- Places seven portals across the forward half of the hub.
+- Adds a colored animated energy swirl and a destination plaque beside each portal.
+- Reuses the existing Meta Interaction SDK Canvas `Surface` helper for controller-ray selection.
+- Connects each plaque to `Experience01` through `Experience07`.
+- Adds optional left-stick smooth movement and right-stick snap turning to the `OVRCameraRig`.
+
+The generator is rerunnable: it removes its previous `VRWorldTour_PortalHub` and replaces it. It also removes the old menu canvas only after cloning its Meta `Surface` helper into the seven new plaques.
+
+## Import the Ancient Portal Frame
+
+Selected asset:
+
+- Model: [Ancient portal frame](https://sketchfab.com/3d-models/ancient-portal-frame-934bbd85eb4041128a1fa4cde8ac0ea9)
+- Creator: **losdayver**
+- Sketchfab license shown on the model page: **CC Attribution**
+- Source model statistics shown on Sketchfab: **48.5k triangles / 27.5k vertices**
+
+Download the model from Sketchfab and import it into Unity. Keep the downloaded source in your local project; do not assume the repository contains the asset.
+
+Suggested local folder:
+`Assets/VRWorldTour/Art/Portal/`
+
+Create a prefab from the imported model (drag the model from the Project window into the scene, adjust its scale/rotation if needed, then drag the adjusted root back into the Project window to create a prefab).
+
+The portal prefab should ideally:
+- Have its pivot near the center of the base.
+- Face toward its local +Z direction.
+- Have its base at local Y = 0.
+- Keep the gate frame separate from any optional animated or emissive portal insert.
+
+If the imported model faces the wrong direction or is too large, create a parent GameObject, rotate/scale the model as its child, and make that parent the prefab root. This avoids changing the original imported mesh.
+
+### Performance note
+
+Seven unoptimized copies of a 48.5k-triangle model represent about **339,500 visible triangles** before the rest of the scene. That may be workable, but it must be measured on the target Quest device. If frame rate is low, create a lower-detail version of the gate (for example, simplify hidden rear surfaces and small stone details), use shared materials, and consider LODs. Do not rely on the Unity Editor Game view as the final performance test.
+
+## Generate the hub
+
+1. Switch GitHub Desktop to the `feature/ancient-portal-hub` branch and pull.
+2. Open the project with Unity **6000.3.24f1** and wait for scripts to compile.
+3. Open `Assets/Scenes/MainMenu.unity`.
+4. Select **VR World Tour > Create 3D Portal Hub**.
+5. Drag your Ancient Portal Frame prefab into **Portal Prefab**.
+6. Start with **Portal Model Scale = 1**. Adjust it in the wizard if the imported model's scale is different.
+7. Click **Generate Hub** and save the scene when prompted.
+8. Enter Play Mode and check the hub from the player start position.
+
+You can leave **Portal Prefab** empty to generate temporary stone-frame placeholders while arranging the scene.
+
+## Controls
+
+- **Left controller thumbstick:** smooth movement around the hub.
+- **Right controller thumbstick left/right:** snap turn.
+- **Point at a portal plaque and press the controller select/trigger:** open that destination.
+- The `WorldTourHubLocomotion` component can be disabled on `OVRCameraRig` to make the hub stationary. Its speed, dead zone and turning angle are exposed in the Inspector.
+
+Movement is only enabled in the 3D hub. The 360 video scenes remain fixed-position video experiences: users can look around, but the video does not contain a walkable 3D reconstruction of the filmed location.
+
+## Controller interaction troubleshooting
+
+The generator clones the existing `Surface` child from `WorldTour_MainMenuCanvas` onto each destination plaque. This is designed to reuse the project's configured `PointableCanvasModule` and controller ray.
+
+If the original menu canvas has no `Surface` child, the generated plaques will still be visible but controller ray selection will not work automatically. In that case, select each `WorldPlaque_XX` canvas and use **Interaction SDK > Add Ray Interaction to Canvas**, making sure that it creates a `Surface` helper.
+
+Test on the Meta Quest headset after testing in Meta XR Simulator. Confirm that every plaque can be selected and that the scene routing returns to the correct seven destinations.
+
+## Current scope and limitations
+
+This branch adds the hub generator, the portal visuals, plaque selection and hub joystick locomotion. It does **not** yet implement a polished fade-through-portal transition or a teleport animation between scenes. Destination selection currently uses the project's existing `ExperienceSceneRouter` scene-loading behavior. Those transition effects should be added and tested as a separate step after the hub layout and controller interactions are confirmed.
+
+## Asset attribution
+
+When using or distributing the Sketchfab model, include attribution to **losdayver** and link to the [original Sketchfab model page](https://sketchfab.com/3d-models/ancient-portal-frame-934bbd85eb4041128a1fa4cde8ac0ea9). Follow the CC Attribution terms shown on that page, including crediting the creator, identifying the source/license, and indicating changes if you modify the model.
