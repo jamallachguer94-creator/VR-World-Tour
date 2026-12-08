@@ -1494,6 +1494,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             paperShadow.GetComponent<Renderer>(),
             paper.GetComponent<Renderer>()
         };
+        portalButton.informationHintRenderer = hintObject.GetComponent<MeshRenderer>();
         portalButton.informationFadeDuration = 0.24f;
 
         // Paper heading and editable placeholder copy.
@@ -1522,8 +1523,8 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         hintObject.transform.SetParent(portalRoot, false);
         hintObject.transform.localPosition = new Vector3(
             paperX,
-            paperY - paperHeight * 0.5f - 0.16f,
-            paperZ + 0.10f);
+            paperY,
+            paperZ + 0.11f);
         hintObject.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
         TextMesh hint = hintObject.AddComponent<TextMesh>();
@@ -1532,7 +1533,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
         hint.anchor = TextAnchor.MiddleCenter;
         hint.alignment = TextAlignment.Center;
         hint.fontSize = 52;
-        hint.characterSize = 0.027f;
+        hint.characterSize = 0.035f;
         hint.fontStyle = FontStyle.Bold;
         hint.color = Color.Lerp(accent, Color.white, 0.24f);
         hint.richText = false;
