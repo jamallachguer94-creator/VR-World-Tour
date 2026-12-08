@@ -155,15 +155,15 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
 
     private void ApplyDesktopControls(ref Vector2 movementAxis)
     {
+        desktopMovementActive = false;
+        desktopSprintActive = false;
+
         if (!Application.isEditor || !enableDesktopPlayModeControls ||
             Keyboard.current == null)
         {
             ReleaseDesktopMouseLook();
             return;
         }
-
-        desktopMovementActive = false;
-        desktopSprintActive = false;
 
         Keyboard keyboard = Keyboard.current;
         float horizontal = 0f;
