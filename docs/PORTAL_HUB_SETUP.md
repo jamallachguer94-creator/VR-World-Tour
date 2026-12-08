@@ -4,13 +4,15 @@ This feature branch adds a generated 3D destination hub to the existing `MainMen
 
 ## What the generator creates
 
-Use **VR World Tour > Create 3D Portal Hub** in Unity.
+Use **VR World Tour > Create 3D Portal Hub** in Unity. The display names and description placeholders are currently defined in the `PortalDisplayNames` and `WorldDescriptions` arrays in `WorldTourPortalHubSetup.cs` so they can be replaced later.
 
 The editor tool:
 - Replaces the head-locked seven-card menu with seven world-anchored portal locations.
 - Builds a circular stone platform, a central floor design, seven approach paths and simple perimeter columns.
-- Places seven portals across the forward half of the hub.
-- Adds a colored animated energy swirl and a destination plaque beside each portal.
+- Places seven portals across a wider 168-degree forward arc with more space between stations and longer approach paths.
+- Adds a raised 3D destination title above each gate.
+- Adds a warm parchment-style information card beside each gate with a temporary destination number, editable placeholder description and controller-select action.
+- Adds a larger animated elliptical energy halo in a unique color for each portal; rings rotate slowly, pulse gently and brighten on controller hover.
 - Reuses the existing Meta Interaction SDK Canvas `Surface` helper for controller-ray selection.
 - Connects each plaque to `Experience01` through `Experience07`.
 - Adds Quest controller locomotion (left stick) and snap turning (right stick).
@@ -58,9 +60,15 @@ Seven unoptimized copies of a 48.5k-triangle model represent about **339,500 vis
 7. Click **Generate Hub** and save the scene when prompted.
 8. Enter Play Mode and check the hub from the player start position.
 
-Start with **Auto Fit Portal Height** enabled and **Target Portal Height = 3.2 m**. The generator reads the visible renderers in the imported GLB, scales the gate to the target height, centers its visible bounds over the portal anchor and aligns the bottom of the model with the floor. The original GLB root rotation and scale are retained as the starting transform.
+Start with **Auto Fit Portal Height** enabled and **Target Portal Height = 3.2 m**. The generator reads the visible renderers in the imported GLB, scales the gate to the target height, centers its visible bounds over the portal anchor and aligns the bottom of the model with the floor. The original GLB root rotation and scale are retained as the starting transform. Each portal also receives a 3D title above the arch, a parchment information panel beside it, and a distinct animated halo color.
 
 You can leave **Portal Prefab** empty to generate temporary stone-frame placeholders while arranging the scene.
+
+### Gate labels and parchment description cards
+
+Every portal gets a raised 3D TextMesh title above the frame and a warm parchment-style panel beside it. The panel contains a temporary field-note number, a short editable placeholder description and a `POINT HERE TO ENTER` footer. The panel is also the controller-ray-selectable Button for opening that destination. The visible placeholder labels are `DESTINATION 01` through `DESTINATION 07`; replace the `PortalDisplayNames` and `WorldDescriptions` arrays in `WorldTourPortalHubSetup.cs` when the final copy is ready.
+
+The seven gates use different accent colors (blue, green, coral, cyan, orange, violet and gold). Their elliptical line halos are sized from the imported model bounds, slowly rotate, pulse and brighten when the controller ray hovers over the paper card.
 
 ### Enclosed animated auditorium
 
