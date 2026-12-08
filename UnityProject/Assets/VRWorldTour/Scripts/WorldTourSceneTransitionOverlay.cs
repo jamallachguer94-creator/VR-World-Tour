@@ -176,7 +176,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             yield break;
         }
 
-        canvasGroup.transform.parent.gameObject.SetActive(true);
+        canvasGroup.gameObject.SetActive(true);
         canvasGroup.blocksRaycasts = true;
         canvasGroup.interactable = true;
 
