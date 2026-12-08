@@ -104,9 +104,9 @@ Movement is only enabled in the 3D hub. The 360 video scenes remain fixed-positi
 
 ## Controller interaction troubleshooting
 
-The generator clones the existing `Surface` child from `WorldTour_MainMenuCanvas` onto each destination plaque. This is designed to reuse the project's configured `PointableCanvasModule` and controller ray.
+The generator finds and clones the complete nested `ISDK_RayCanvasInteraction` helper from `WorldTour_MainMenuCanvas`, including its `PointableCanvas`, `PointableCanvasElement` and `Surface` children. It then reconnects the cloned `PointableCanvas` to the corresponding generated world-space plaque Canvas and resizes the Surface bounds.
 
-If the original menu canvas has no `Surface` child, the generated plaques will still be visible but controller ray selection will not work automatically. In that case, select each `WorldPlaque_XX` canvas and use **Interaction SDK > Add Ray Interaction to Canvas**, making sure that it creates a `Surface` helper.
+This reuses the exact controller-ray interaction configuration already present in the project's MainMenu. If Unity logs that the helper is missing, stop and check that the original MainMenu scene still contains the `ISDK_RayCanvasInteraction` child below `WorldTour_MainMenuCanvas`; do not manually add seven incomplete Surface objects.
 
 Test on the Meta Quest headset after testing in Meta XR Simulator. Confirm that every plaque can be selected and that the scene routing returns to the correct seven destinations.
 
