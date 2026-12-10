@@ -36,6 +36,7 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     [SerializeField, Min(0.5f)] private float spawnProbeHeight = 3f;
     [SerializeField, Min(5f)] private float spawnProbeDistance = 1000f;
     [SerializeField, Range(0.005f, 0.08f)] private float spawnGroundOffset = 0.025f;
+    [SerializeField, Range(0f, 0.3f)] private float trackingSpaceHeightOffset = 0.12f;
 
     [Header("VR Turning")]
     [SerializeField] private bool enableSnapTurn = true;
@@ -87,6 +88,7 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         yield return new WaitForFixedUpdate();
         yield return null;
 
+        ApplyTrackingSpaceHeightOffset();
         AlignSpawnToHubFloor();
     }
 
@@ -148,6 +150,21 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
             new Rect(14f, 14f, 345f, 56f),
             "DESKTOP HUB PREVIEW\nWASD: move   SHIFT: sprint   Hold RMB: look   ESC: release mouse",
             style);
+    }
+
+    private void ApplyTrackingSpaceHeightOffset()
+    {
+        // Raise the tracked head and hands slightly without lifting the body collider
+        // off the floor. CenterEyeAnchor is parented to the OVRCameraRig TrackingSpace.
+        if (headTransform == null || headTransform.parent == null || trackingSpaceHeightOffset <= 0f)
+        {
+            return;
+        }
+
+        Transform trackingSpace = headTransform.parent;
+        Vector3 localPosition = trackingSpace.localPosition;
+        localPosition.y += trackingSpaceHeightOffset;
+        trackingSpace.localPosition = localPosition;
     }
 
     private void AlignSpawnToHubFloor()
