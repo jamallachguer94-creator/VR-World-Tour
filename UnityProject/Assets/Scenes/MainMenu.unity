@@ -25698,7 +25698,7 @@ MonoBehaviour:
   spawnProbeHeight: 3
   spawnProbeDistance: 1000
   spawnGroundOffset: 0.025
-  trackingSpaceHeightOffset: 0.12
+  trackingSpaceHeightOffset: 0.22
 --- !u!143 &1662864282
 CharacterController:
   m_ObjectHideFlags: 0
