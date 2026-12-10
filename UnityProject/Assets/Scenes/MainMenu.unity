@@ -25823,7 +25823,7 @@ MonoBehaviour:
   spawnProbeHeight: 3
   spawnProbeDistance: 1000
   spawnGroundOffset: 0.025
-  trackingSpaceHeightOffset: 0.12
+  trackingSpaceHeightOffset: 0.22
   enableSnapTurn: 1
   snapTurnAngle: 30
   snapTurnCooldown: 0.28
@@ -25832,11 +25832,6 @@ MonoBehaviour:
   desktopSprintMultiplier: 2
   desktopMouseSensitivity: 2.2
   desktopMaxLookAngle: 80
-  alignSpawnToHubFloor: 1
-  spawnProbeHeight: 3
-  spawnProbeDistance: 1000
-  spawnGroundOffset: 0.025
-  trackingSpaceHeightOffset: 0.22
 --- !u!143 &1662864282
 CharacterController:
   m_ObjectHideFlags: 0
