@@ -22,9 +22,15 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
     public Renderer informationHintRenderer;
     [Min(0.05f)] public float informationFadeDuration = 0.24f;
 
+    [Header("Automatic Gate Entry")]
+    public bool autoEnterOnProximity = true;
+    [Min(0.25f)] public float autoEnterDistance = 1.45f;
+    [Min(0.5f)] public float autoEnterVerticalRange = 2.4f;
+
     private Button button;
     private bool isOpening;
     private Coroutine informationRoutine;
+    private Transform playerHead;
 
     private void Awake()
     {
@@ -37,6 +43,11 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
         }
 
         button.onClick.AddListener(BeginOpenExperience);
+        Camera mainCamera = Camera.main;
+        if (mainCamera != null)
+        {
+            playerHead = mainCamera.transform;
+        }
 
         if (informationCanvasGroup != null)
         {
@@ -54,6 +65,40 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
         if (informationCardRoot != null)
         {
             informationCardRoot.localScale = Vector3.one * 0.94f;
+        }
+    }
+
+    private void Update()
+    {
+        if (!autoEnterOnProximity || isOpening || portalVisual == null)
+        {
+            return;
+        }
+
+        if (playerHead == null)
+        {
+            Camera mainCamera = Camera.main;
+            if (mainCamera != null)
+            {
+                playerHead = mainCamera.transform;
+            }
+        }
+
+        if (playerHead == null)
+        {
+            return;
+        }
+
+        Vector3 gatePosition = portalVisual.transform.position;
+        Vector3 headPosition = playerHead.position;
+        Vector2 horizontalOffset = new Vector2(
+            headPosition.x - gatePosition.x,
+            headPosition.z - gatePosition.z);
+
+        if (horizontalOffset.sqrMagnitude <= autoEnterDistance * autoEnterDistance &&
+            Mathf.Abs(headPosition.y - gatePosition.y) <= autoEnterVerticalRange)
+        {
+            BeginOpenExperience();
         }
     }
 
