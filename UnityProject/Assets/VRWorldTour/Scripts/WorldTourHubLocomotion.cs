@@ -36,7 +36,7 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     [SerializeField, Min(0.5f)] private float spawnProbeHeight = 3f;
     [SerializeField, Min(5f)] private float spawnProbeDistance = 1000f;
     [SerializeField, Range(0.005f, 0.08f)] private float spawnGroundOffset = 0.025f;
-    [SerializeField, Range(0f, 0.3f)] private float trackingSpaceHeightOffset = 0.12f;
+    [SerializeField, Range(0f, 0.3f)] private float trackingSpaceHeightOffset = 0.22f;
 
     [Header("VR Turning")]
     [SerializeField] private bool enableSnapTurn = true;

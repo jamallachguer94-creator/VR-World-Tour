@@ -273,7 +273,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             SerializedProperty trackingOffset = locomotionObject.FindProperty("trackingSpaceHeightOffset");
             if (trackingOffset != null)
             {
-                trackingOffset.floatValue = 0.12f;
+                trackingOffset.floatValue = 0.22f;
             }
             locomotionObject.ApplyModifiedPropertiesWithoutUndo();
 
