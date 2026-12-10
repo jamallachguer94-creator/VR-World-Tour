@@ -73,6 +73,12 @@ Every portal gets a smaller, inward-facing 3D TextMesh title above the frame. Th
 
 The seven gates use different accent colors (blue, green, coral, cyan, orange, violet and gold). Their elliptical line halos are sized from the imported model bounds, slowly rotate, pulse and brighten when the controller ray hovers over the paper card.
 
+### Player floor collision and spawn grounding
+
+The generated `Hub_Floor` uses a non-convex MeshCollider assigned to the same Cylinder mesh as its MeshFilter. Do not replace this with the primitive cylinder's default CapsuleCollider: the floor is scaled very wide and thin, so that capsule would be geometrically incorrect.
+
+The `OVRCameraRig` root has a CharacterController set to Height 1.75, Radius 0.28, Center (0, 0.875, 0), Skin Width 0.04 and Step Offset 0.25. On startup, `WorldTourHubLocomotion` waits for the OVR rig/physics to initialize, raycasts directly against `Hub_Floor`, and aligns the bottom of the controller 2.5 cm above the floor. A successful alignment is printed in the Unity Console. See [PLAYER_GROUNDING_FIX_REPORT.md](PLAYER_GROUNDING_FIX_REPORT.md) for the investigation and troubleshooting checklist.
+
 ### Enclosed animated auditorium
 
 No extra environment asset is required. The editor tool generates the room shell and its ceiling visuals locally:
