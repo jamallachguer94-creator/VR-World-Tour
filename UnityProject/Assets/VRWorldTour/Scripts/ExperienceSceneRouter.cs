@@ -8,7 +8,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
     private const int RequiredExperienceCount = 7;
     private const float MinimumTransitionSeconds = 5f;
     private const float FadeDurationSeconds = 0.95f;
-    private const float TriangularTripDepartureSeconds = 1.35f;
+    private const float TriangularTripDepartureSeconds = 5.2f;
     private const float VideoPrepareTimeoutSeconds = 45f;
 
     public static ExperienceSceneRouter Instance { get; private set; }
