@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 /// <summary>
 /// Persistent world-transition overlay. When the MainMenu contains the imported
@@ -44,6 +45,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 
         overlayCreated = true;
         CaptureTriangularTripFromMainMenu();
+        SceneManager.sceneLoaded += HandleTransitionSceneLoaded;
 
         GameObject canvasObject = new GameObject(
             "WorldTour_SceneTransitionOverlay",
@@ -154,6 +156,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         // Reparent the existing MainMenu instance under the persistent router.
         // This preserves the model across LoadSceneMode.Single scene changes.
         triangularTripRoot.SetParent(transform, true);
+        triangularTripRoot.name = "WorldTour_Persistent_TriangularTrip";
         triangularTripBaseScale = triangularTripRoot.localScale;
 
         if (largestDimension > 0.001f)
@@ -207,6 +210,44 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         Debug.Log(
             $"Triangular Trip transition model captured. Animated torus parts: {rotatingTripParts.Length}.",
             this);
+    }
+
+    private void HandleTransitionSceneLoaded(Scene loadedScene, LoadSceneMode loadMode)
+    {
+        if (triangularTripRoot == null)
+        {
+            // Supports starting directly in an Experience scene and later returning
+            // to MainMenu, where the model first becomes available.
+            CaptureTriangularTripFromMainMenu();
+
+            if (HasTriangularTrip && animatedRings != null)
+            {
+                for (int i = 0; i < animatedRings.Length; i++)
+                {
+                    if (animatedRings[i] != null)
+                    {
+                        animatedRings[i].gameObject.SetActive(false);
+                    }
+                }
+            }
+
+            return;
+        }
+
+        // MainMenu is re-instantiated on ReturnToMainMenu. Hide and remove that
+        // scene copy because the original model is already persistent under this router.
+        GameObject reloadedSceneCopy = GameObject.Find(TriangularTripObjectName);
+        if (reloadedSceneCopy != null &&
+            reloadedSceneCopy.transform != triangularTripRoot)
+        {
+            reloadedSceneCopy.SetActive(false);
+            Destroy(reloadedSceneCopy);
+        }
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= HandleTransitionSceneLoaded;
     }
 
     private void CreateFallbackRings(RectTransform canvasRect)
