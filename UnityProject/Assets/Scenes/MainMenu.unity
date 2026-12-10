@@ -1202,6 +1202,9 @@ MonoBehaviour:
   - {fileID: 22225244}
   informationHintRenderer: {fileID: 1951242262}
   informationFadeDuration: 0.24
+  autoEnterOnProximity: 1
+  autoEnterDistance: 1.45
+  autoEnterVerticalRange: 2.4
 --- !u!114 &85219804
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2261,6 +2264,7 @@ MeshCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
+  m_IsTrigger: 0
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 5
@@ -8017,6 +8021,63 @@ Transform:
   - {fileID: 1409820725}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &628043477
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 8128668236925612103, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_Name
+      value: triangular_trip
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.03063
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.12702
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: -5645937942226959685, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
 --- !u!1 &644613906
 GameObject:
   m_ObjectHideFlags: 0
@@ -8535,6 +8596,9 @@ MonoBehaviour:
   - {fileID: 3419150}
   informationHintRenderer: {fileID: 278517251}
   informationFadeDuration: 0.24
+  autoEnterOnProximity: 1
+  autoEnterDistance: 1.45
+  autoEnterVerticalRange: 2.4
 --- !u!114 &689027041
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9963,6 +10027,63 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 3.7142918, y: 5.5, z: 0.75}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!1001 &799612512
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 8128668236925612103, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_Name
+      value: hands_model_rigged
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.02989
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.07561
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8897093224900880590, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: -5645937942226959685, guid: 2ccf548ca0274c647a2e119efcbe4952, type: 3}
 --- !u!1 &806861993
 GameObject:
   m_ObjectHideFlags: 0
@@ -10123,6 +10244,9 @@ MonoBehaviour:
   - {fileID: 1099819436}
   informationHintRenderer: {fileID: 1069776057}
   informationFadeDuration: 0.24
+  autoEnterOnProximity: 1
+  autoEnterDistance: 1.45
+  autoEnterVerticalRange: 2.4
 --- !u!114 &808827725
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11420,6 +11544,9 @@ MonoBehaviour:
   - {fileID: 1243137281}
   informationHintRenderer: {fileID: 2006097996}
   informationFadeDuration: 0.24
+  autoEnterOnProximity: 1
+  autoEnterDistance: 1.45
+  autoEnterVerticalRange: 2.4
 --- !u!114 &889312316
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12255,6 +12382,9 @@ MonoBehaviour:
   - {fileID: 504205333}
   informationHintRenderer: {fileID: 550906834}
   informationFadeDuration: 0.24
+  autoEnterOnProximity: 1
+  autoEnterDistance: 1.45
+  autoEnterVerticalRange: 2.4
 --- !u!114 &943621221
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18884,6 +19014,9 @@ MonoBehaviour:
   - {fileID: 1720046753}
   informationHintRenderer: {fileID: 677007131}
   informationFadeDuration: 0.24
+  autoEnterOnProximity: 1
+  autoEnterDistance: 1.45
+  autoEnterVerticalRange: 2.4
 --- !u!114 &1209995945
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25686,6 +25819,11 @@ MonoBehaviour:
   moveSpeed: 1.4
   stickDeadZone: 0.18
   gravity: -9.81
+  alignSpawnToHubFloor: 1
+  spawnProbeHeight: 3
+  spawnProbeDistance: 1000
+  spawnGroundOffset: 0.025
+  trackingSpaceHeightOffset: 0.12
   enableSnapTurn: 1
   snapTurnAngle: 30
   snapTurnCooldown: 0.28
@@ -25694,11 +25832,6 @@ MonoBehaviour:
   desktopSprintMultiplier: 2
   desktopMouseSensitivity: 2.2
   desktopMaxLookAngle: 80
-  alignSpawnToHubFloor: 1
-  spawnProbeHeight: 3
-  spawnProbeDistance: 1000
-  spawnGroundOffset: 0.025
-  trackingSpaceHeightOffset: 0.12
 --- !u!143 &1662864282
 CharacterController:
   m_ObjectHideFlags: 0
@@ -28619,7 +28752,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 400004, guid: 126d619cf4daa52469682f85c1378b4a, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 1.08
       objectReference: {fileID: 0}
     - target: {fileID: 400004, guid: 126d619cf4daa52469682f85c1378b4a, type: 3}
       propertyPath: m_LocalPosition.z
@@ -30771,6 +30904,9 @@ MonoBehaviour:
   - {fileID: 1167300924}
   informationHintRenderer: {fileID: 1184802976}
   informationFadeDuration: 0.24
+  autoEnterOnProximity: 1
+  autoEnterDistance: 1.45
+  autoEnterVerticalRange: 2.4
 --- !u!114 &2032935394
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -33582,6 +33718,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8380894882745547242}
     m_Modifications:
+    - target: {fileID: 163823175599483173, guid: 70d02a90551f23042a882cdceeaf8e3a, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 6536860776232889746, guid: 70d02a90551f23042a882cdceeaf8e3a, type: 3}
       propertyPath: m_Name
       value: OVRHandVisualLeft
@@ -34955,6 +35095,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Locomotor
       objectReference: {fileID: 0}
+    - target: {fileID: 5568758619435239318, guid: 46fdef3df9a5a354caf7692f85e5eff2, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5568758619435239319, guid: 46fdef3df9a5a354caf7692f85e5eff2, type: 3}
       propertyPath: m_RootOrder
       value: 9
@@ -35586,3 +35730,5 @@ SceneRoots:
   - {fileID: 1865588232}
   - {fileID: 1115221132}
   - {fileID: 613707035}
+  - {fileID: 799612512}
+  - {fileID: 628043477}
