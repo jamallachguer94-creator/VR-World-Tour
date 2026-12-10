@@ -1,40 +1,41 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UI;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>
-/// Persistent world-transition overlay. When the MainMenu contains the imported
-/// triangular_trip model, this component moves that scene instance under the
-/// persistent router, hides it during normal play, and animates it around the
-/// headset view during world changes. The camera is never moved.
-/// If the model is unavailable, the original 2D ring transition remains as a fallback.
+/// Runs the imported Sketchfab Triangular Trip animation as a forward-moving
+/// corridor. The headset camera is not translated: the animated portal models
+/// travel past the viewer, creating the visual impression of moving through them.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 {
     private const string TriangularTripObjectName = "triangular_trip";
-    private const float TripDistanceFromCamera = 1.8f;
-    private const float TripTargetDiameter = 1.75f;
-    private const float TripRootSpinDegreesPerSecond = 42f;
+    private const int PortalCopyCount = 3;
+    private const float PortalTargetDiameter = 4.2f;
+    private const float PortalSpacing = 4.8f;
+    private const float NearestPortalStartDistance = 4.2f;
+    private const float CorridorTravelDistance = 18f;
 
     private CanvasGroup canvasGroup;
     private Text destinationLabel;
-    private RectTransform[] animatedRings;
-    private float[] ringSpeeds;
     private bool overlayCreated;
 
     private Transform triangularTripRoot;
     private Vector3 triangularTripBaseScale;
-    private Transform[] rotatingTripParts;
-    private Quaternion[] rotatingTripPartInitialRotations;
-    private Vector3[] rotatingTripPartAxes;
-    private float[] rotatingTripPartSpeeds;
-    private Quaternion tripMotionBaseRotation;
-    private float tripMotionStartTime;
+    private Vector3 modelCenterOffsetLocal;
+    private bool triangularTripConfigured;
 
-    public bool HasTriangularTrip => triangularTripRoot != null;
+    private readonly List<GameObject> corridorCopies = new List<GameObject>();
+    private Camera transitionCamera;
+    private Vector3 cameraStartPosition;
+    private Vector3 cameraForward;
+    private Vector3 cameraUp;
+    private Quaternion portalRotation;
+
+    public bool HasTriangularTrip => triangularTripRoot != null && triangularTripConfigured;
 
     public void Initialize()
     {
@@ -93,13 +94,6 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         backgroundImage.color = Color.black;
         backgroundImage.raycastTarget = false;
 
-        // Keep the original 2D rings as a fallback only. When Triangular Trip is
-        // present, the imported 3D model is the transition animation.
-        if (!HasTriangularTrip)
-        {
-            CreateFallbackRings(canvasRect);
-        }
-
         destinationLabel = CreateText(
             canvasRect,
             "Destination_Label",
@@ -125,215 +119,96 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 
     private void CaptureTriangularTripFromMainMenu()
     {
+        if (triangularTripRoot != null)
+        {
+            return;
+        }
+
         GameObject modelObject = GameObject.Find(TriangularTripObjectName);
         if (modelObject == null)
         {
-            Debug.LogWarning(
-                "Triangular Trip transition model was not found in MainMenu. " +
-                "The 2D ring transition will be used as a fallback.",
-                this);
             return;
         }
 
         triangularTripRoot = modelObject.transform;
 
         Renderer[] renderers = triangularTripRoot.GetComponentsInChildren<Renderer>(true);
-        float largestDimension = 0f;
-        if (renderers.Length > 0)
+        if (renderers.Length == 0)
         {
-            Bounds combinedBounds = renderers[0].bounds;
-            for (int i = 1; i < renderers.Length; i++)
-            {
-                combinedBounds.Encapsulate(renderers[i].bounds);
-            }
-
-            largestDimension = Mathf.Max(
-                combinedBounds.size.x,
-                combinedBounds.size.y,
-                combinedBounds.size.z);
+            Debug.LogError("Triangular Trip has no renderers. Its imported meshes could not be found.", modelObject);
+            triangularTripRoot = null;
+            return;
         }
 
-        // Reparent the existing MainMenu instance under the persistent router.
-        // This preserves the model across LoadSceneMode.Single scene changes.
+        Bounds combinedBounds = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+        {
+            combinedBounds.Encapsulate(renderers[i].bounds);
+        }
+
+        float largestDimension = Mathf.Max(
+            combinedBounds.size.x,
+            combinedBounds.size.y,
+            combinedBounds.size.z);
+
+        if (largestDimension <= 0.001f)
+        {
+            Debug.LogError("Triangular Trip has invalid or zero-sized model bounds.", modelObject);
+            triangularTripRoot = null;
+            return;
+        }
+
+        modelCenterOffsetLocal = triangularTripRoot.InverseTransformPoint(combinedBounds.center);
+        float fitScale = PortalTargetDiameter / largestDimension;
+        triangularTripBaseScale = triangularTripRoot.localScale * fitScale;
+
+        // Keep the same imported model instance alive when LoadSceneMode.Single
+        // unloads MainMenu. No portal gates or hub objects are modified.
         triangularTripRoot.SetParent(transform, true);
         triangularTripRoot.name = "WorldTour_Persistent_TriangularTrip";
-        triangularTripBaseScale = triangularTripRoot.localScale;
-
-        if (largestDimension > 0.001f)
-        {
-            float fitScale = Mathf.Clamp(
-                TripTargetDiameter / largestDimension,
-                0.05f,
-                8f);
-            triangularTripBaseScale *= fitScale;
-        }
-
-        Animator[] animators = triangularTripRoot.GetComponentsInChildren<Animator>(true);
-        for (int i = 0; i < animators.Length; i++)
-        {
-            if (animators[i] != null)
-            {
-                // The imported model has no authored motion clip. We animate its
-                // torus elements directly so no empty Animator controller is needed.
-                animators[i].enabled = false;
-            }
-        }
-
-        Transform[] allParts = triangularTripRoot.GetComponentsInChildren<Transform>(true);
-        List<Transform> torusParts = new List<Transform>();
-        for (int i = 0; i < allParts.Length; i++)
-        {
-            if (allParts[i] != triangularTripRoot &&
-                allParts[i].name.IndexOf("torus", System.StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                torusParts.Add(allParts[i]);
-            }
-        }
-
-        rotatingTripParts = torusParts.ToArray();
-        rotatingTripPartInitialRotations = new Quaternion[rotatingTripParts.Length];
-        rotatingTripPartAxes = new Vector3[rotatingTripParts.Length];
-        rotatingTripPartSpeeds = new float[rotatingTripParts.Length];
-
-        for (int i = 0; i < rotatingTripParts.Length; i++)
-        {
-            rotatingTripPartInitialRotations[i] = rotatingTripParts[i].localRotation;
-            rotatingTripPartAxes[i] = (i % 3 == 0)
-                ? Vector3.forward
-                : (i % 3 == 1 ? Vector3.up : Vector3.right);
-
-            float direction = (i % 2 == 0) ? 1f : -1f;
-            rotatingTripPartSpeeds[i] = direction * (54f + i * 5.5f);
-        }
-
+        triangularTripRoot.localScale = triangularTripBaseScale;
         triangularTripRoot.gameObject.SetActive(false);
+
+        Animator animator = triangularTripRoot.GetComponentInChildren<Animator>(true);
+        triangularTripConfigured = animator != null &&
+                                   animator.runtimeAnimatorController != null &&
+                                   animator.runtimeAnimatorController.animationClips != null &&
+                                   animator.runtimeAnimatorController.animationClips.Length > 0;
+
+        if (!triangularTripConfigured)
+        {
+            Debug.LogError(
+                "The Triangular Trip model was found, but its original Sketchfab animation is not configured. " +
+                "Run VR World Tour > Prepare Triangular Trip Animation (Sketchfab) once in the Unity Editor, " +
+                "then save MainMenu.",
+                modelObject);
+            return;
+        }
+
         Debug.Log(
-            $"Triangular Trip transition model captured. Animated torus parts: {rotatingTripParts.Length}.",
-            this);
+            "Triangular Trip ready. Original animation: " +
+            animator.runtimeAnimatorController.animationClips[0].name +
+            " (" + animator.runtimeAnimatorController.animationClips[0].length.ToString("F2") + " seconds).",
+            animator);
     }
 
     private void HandleTransitionSceneLoaded(Scene loadedScene, LoadSceneMode loadMode)
     {
         if (triangularTripRoot == null)
         {
-            // Supports starting directly in an Experience scene and later returning
-            // to MainMenu, where the model first becomes available.
+            // If the application starts directly in an experience, capture the
+            // scene's model when the hub is first loaded later.
             CaptureTriangularTripFromMainMenu();
-
-            if (HasTriangularTrip && animatedRings != null)
-            {
-                for (int i = 0; i < animatedRings.Length; i++)
-                {
-                    if (animatedRings[i] != null)
-                    {
-                        animatedRings[i].gameObject.SetActive(false);
-                    }
-                }
-            }
-
             return;
         }
 
-        // MainMenu is re-instantiated on ReturnToMainMenu. Hide and remove that
-        // scene copy because the original model is already persistent under this router.
+        // The MainMenu scene is recreated on return. Reuse the persistent copy,
+        // and remove only the newly loaded duplicate named triangular_trip.
         GameObject reloadedSceneCopy = GameObject.Find(TriangularTripObjectName);
-        if (reloadedSceneCopy != null &&
-            reloadedSceneCopy.transform != triangularTripRoot)
+        if (reloadedSceneCopy != null && reloadedSceneCopy.transform != triangularTripRoot)
         {
             reloadedSceneCopy.SetActive(false);
             Destroy(reloadedSceneCopy);
-        }
-    }
-
-    private void OnDestroy()
-    {
-        SceneManager.sceneLoaded -= HandleTransitionSceneLoaded;
-    }
-
-    private void CreateFallbackRings(RectTransform canvasRect)
-    {
-        Sprite ringSprite = CreateRingSprite();
-        Color[] ringColors =
-        {
-            new Color(0.12f, 0.74f, 1f, 0.95f),
-            new Color(0.55f, 0.28f, 1f, 0.90f),
-            new Color(0.94f, 0.28f, 0.72f, 0.84f),
-            new Color(0.20f, 0.90f, 0.86f, 0.78f)
-        };
-
-        animatedRings = new RectTransform[ringColors.Length];
-        ringSpeeds = new float[] { 24f, -33f, 17f, -12f };
-
-        for (int i = 0; i < ringColors.Length; i++)
-        {
-            GameObject ringObject = new GameObject(
-                "Portal_Transition_Ring_" + (i + 1),
-                typeof(RectTransform),
-                typeof(CanvasRenderer),
-                typeof(Image));
-
-            RectTransform ringRect = ringObject.GetComponent<RectTransform>();
-            ringRect.SetParent(canvasRect, false);
-            ringRect.anchorMin = new Vector2(0.5f, 0.5f);
-            ringRect.anchorMax = new Vector2(0.5f, 0.5f);
-            ringRect.anchoredPosition = Vector2.zero;
-            ringRect.sizeDelta = Vector2.one * (235f + i * 74f);
-
-            Image ringImage = ringObject.GetComponent<Image>();
-            ringImage.sprite = ringSprite;
-            ringImage.color = ringColors[i];
-            ringImage.raycastTarget = false;
-
-            animatedRings[i] = ringRect;
-        }
-    }
-
-    private void Update()
-    {
-        if (animatedRings != null)
-        {
-            for (int i = 0; i < animatedRings.Length; i++)
-            {
-                if (animatedRings[i] == null)
-                {
-                    continue;
-                }
-
-                animatedRings[i].Rotate(
-                    0f,
-                    0f,
-                    ringSpeeds[i] * Time.unscaledDeltaTime,
-                    Space.Self);
-
-                float pulse = 1f + 0.035f *
-                    Mathf.Sin(Time.unscaledTime * 1.1f + i * 0.65f);
-
-                float baseSize = 235f + i * 74f;
-                animatedRings[i].sizeDelta = Vector2.one * baseSize * pulse;
-            }
-        }
-
-        if (triangularTripRoot == null || !triangularTripRoot.gameObject.activeInHierarchy)
-        {
-            return;
-        }
-
-        float elapsed = Time.unscaledTime - tripMotionStartTime;
-        triangularTripRoot.rotation =
-            tripMotionBaseRotation *
-            Quaternion.AngleAxis(elapsed * TripRootSpinDegreesPerSecond, Vector3.forward);
-
-        for (int i = 0; i < rotatingTripParts.Length; i++)
-        {
-            Transform part = rotatingTripParts[i];
-            if (part == null)
-            {
-                continue;
-            }
-
-            part.localRotation =
-                rotatingTripPartInitialRotations[i] *
-                Quaternion.AngleAxis(elapsed * rotatingTripPartSpeeds[i], rotatingTripPartAxes[i]);
         }
     }
 
@@ -348,8 +223,10 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     }
 
     /// <summary>
-    /// Brings the imported Triangular Trip model into view and expands it before
-    /// the normal black fade. The player camera is not translated or rotated.
+    /// Plays the real imported Sketchfab animation on three portal copies.
+    /// The copies move from in front of the player to behind the player, so
+    /// the viewer experiences a forward passage through the animated structures.
+    /// The headset/camera itself never moves.
     /// </summary>
     public IEnumerator PlayTriangularTripDeparture(float duration)
     {
@@ -357,44 +234,146 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 
         if (!HasTriangularTrip || canvasGroup == null)
         {
-            yield break;
-        }
-
-        if (!PositionTriangularTripInFrontOfCamera())
-        {
-            Debug.LogWarning(
-                "Triangular Trip could not find an active headset camera. " +
-                "Continuing with the standard fade transition.",
+            Debug.LogError(
+                "Triangular Trip cannot play because its original Sketchfab animation has not been prepared. " +
+                "Run VR World Tour > Prepare Triangular Trip Animation (Sketchfab) in the Unity Editor.",
                 this);
             yield break;
         }
 
-        triangularTripRoot.gameObject.SetActive(true);
-        triangularTripRoot.localScale = triangularTripBaseScale * 0.06f;
-        tripMotionBaseRotation = triangularTripRoot.rotation;
-        tripMotionStartTime = Time.unscaledTime;
+        transitionCamera = FindTransitionCamera();
+        if (transitionCamera == null)
+        {
+            Debug.LogError("No active headset camera was found for the Triangular Trip transition.", this);
+            yield break;
+        }
 
+        cameraStartPosition = transitionCamera.transform.position;
+        cameraForward = transitionCamera.transform.forward.normalized;
+        cameraUp = transitionCamera.transform.up.normalized;
+        portalRotation = Quaternion.LookRotation(-cameraForward, cameraUp);
+
+        PrepareCorridorCopies();
+
+        float safeDuration = Mathf.Max(0.1f, duration);
         float elapsed = 0f;
-        float safeDuration = Mathf.Max(0.05f, duration);
+
+        canvasGroup.blocksRaycasts = false;
+        canvasGroup.interactable = false;
+        canvasGroup.alpha = 0f;
 
         while (elapsed < safeDuration)
         {
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / safeDuration);
-            float eased = 1f - Mathf.Pow(1f - t, 3f);
 
-            triangularTripRoot.localScale = Vector3.Lerp(
-                triangularTripBaseScale * 0.06f,
-                triangularTripBaseScale * 1.08f,
-                eased);
+            // Linear travel makes the successive portals pass at a steady speed.
+            // Only the visual corridor moves; the XR rig and tracked camera remain still.
+            for (int i = 0; i < corridorCopies.Count; i++)
+            {
+                GameObject portal = corridorCopies[i];
+                if (portal == null)
+                {
+                    continue;
+                }
 
-            // A subtle dimming keeps the current world visible around the model.
-            canvasGroup.alpha = Mathf.Lerp(0f, 0.16f, eased);
+                float startDistance =
+                    NearestPortalStartDistance + (PortalCopyCount - 1 - i) * PortalSpacing;
+                float currentDistance = startDistance - CorridorTravelDistance * t;
+                PositionPortalCenter(portal.transform, currentDistance);
+            }
+
+            // A very subtle darkening makes the animated geometry stand out
+            // while keeping the current world visible around it.
+            canvasGroup.alpha = Mathf.Lerp(0f, 0.12f, Mathf.SmoothStep(0f, 1f, t));
             yield return null;
         }
 
-        triangularTripRoot.localScale = triangularTripBaseScale * 1.08f;
-        canvasGroup.alpha = 0.16f;
+        HideCorridorCopies();
+        canvasGroup.alpha = 0f;
+    }
+
+    private void PrepareCorridorCopies()
+    {
+        HideCorridorCopies();
+        corridorCopies.Clear();
+
+        for (int i = 0; i < PortalCopyCount; i++)
+        {
+            GameObject portalObject = i == 0
+                ? triangularTripRoot.gameObject
+                : Instantiate(triangularTripRoot.gameObject, transform);
+
+            portalObject.name = "WorldTour_TriangularTrip_Portal_" + (i + 1);
+            portalObject.transform.SetParent(transform, true);
+            portalObject.transform.localScale = triangularTripBaseScale;
+
+            Animator animator = portalObject.GetComponentInChildren<Animator>(true);
+            if (animator == null || animator.runtimeAnimatorController == null)
+            {
+                Debug.LogError("A Triangular Trip corridor copy has no configured Animator Controller.", portalObject);
+                portalObject.SetActive(false);
+                continue;
+            }
+
+            animator.enabled = true;
+            animator.applyRootMotion = false;
+            animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.speed = 1f;
+
+            portalObject.SetActive(true);
+
+            animator.Rebind();
+            animator.Play(Animator.StringToHash("Base Layer.TriangularTrip"), 0, 0f);
+            animator.Update(0f);
+
+            PositionPortalCenter(
+                portalObject.transform,
+                NearestPortalStartDistance + (PortalCopyCount - 1 - i) * PortalSpacing);
+
+            corridorCopies.Add(portalObject);
+        }
+    }
+
+    private void PositionPortalCenter(Transform portal, float distance)
+    {
+        portal.rotation = portalRotation;
+        portal.localScale = triangularTripBaseScale;
+
+        Vector3 targetCenter = cameraStartPosition + cameraForward * distance;
+        Vector3 scaledLocalCenterOffset = Vector3.Scale(
+            modelCenterOffsetLocal,
+            triangularTripBaseScale);
+
+        portal.position = targetCenter - portalRotation * scaledLocalCenterOffset;
+    }
+
+    private void HideCorridorCopies()
+    {
+        for (int i = corridorCopies.Count - 1; i >= 0; i--)
+        {
+            GameObject portal = corridorCopies[i];
+            if (portal == null)
+            {
+                continue;
+            }
+
+            portal.SetActive(false);
+
+            if (portal.transform != triangularTripRoot)
+            {
+                Destroy(portal);
+            }
+        }
+
+        corridorCopies.Clear();
+
+        if (triangularTripRoot != null)
+        {
+            triangularTripRoot.gameObject.SetActive(false);
+            triangularTripRoot.name = "WorldTour_Persistent_TriangularTrip";
+        }
     }
 
     public IEnumerator FadeToBlack(float duration)
@@ -406,6 +385,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             yield break;
         }
 
+        HideCorridorCopies();
         canvasGroup.gameObject.SetActive(true);
         canvasGroup.blocksRaycasts = true;
         canvasGroup.interactable = false;
@@ -422,81 +402,31 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             yield break;
         }
 
-        if (HasTriangularTrip && PositionTriangularTripInFrontOfCamera())
-        {
-            triangularTripRoot.gameObject.SetActive(true);
-            triangularTripRoot.localScale = triangularTripBaseScale * 1.08f;
-            tripMotionBaseRotation = triangularTripRoot.rotation;
-            tripMotionStartTime = Time.unscaledTime;
-
-            float elapsed = 0f;
-            float safeDuration = Mathf.Max(0.01f, duration);
-
-            while (elapsed < safeDuration)
-            {
-                elapsed += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(elapsed / safeDuration);
-                float eased = t * t * (3f - 2f * t);
-
-                canvasGroup.alpha = 1f - eased;
-                triangularTripRoot.localScale = Vector3.Lerp(
-                    triangularTripBaseScale * 1.08f,
-                    triangularTripBaseScale * 0.035f,
-                    eased);
-
-                yield return null;
-            }
-
-            canvasGroup.alpha = 0f;
-            triangularTripRoot.localScale = triangularTripBaseScale * 0.035f;
-            triangularTripRoot.gameObject.SetActive(false);
-        }
-        else
-        {
-            yield return AnimateAlpha(canvasGroup.alpha, 0f, duration);
-        }
+        HideCorridorCopies();
+        yield return AnimateAlpha(canvasGroup.alpha, 0f, duration);
 
         canvasGroup.blocksRaycasts = false;
         canvasGroup.interactable = false;
     }
 
-    private bool PositionTriangularTripInFrontOfCamera()
+    private static Camera FindTransitionCamera()
     {
-        if (triangularTripRoot == null)
+        Camera mainCamera = Camera.main;
+        if (mainCamera != null && mainCamera.isActiveAndEnabled)
         {
-            return false;
+            return mainCamera;
         }
 
-        Camera transitionCamera = Camera.main;
-        if (transitionCamera == null)
+        Camera[] cameras = FindObjectsByType<Camera>(FindObjectsSortMode.None);
+        for (int i = 0; i < cameras.Length; i++)
         {
-            Camera[] cameras = FindObjectsByType<Camera>(FindObjectsSortMode.None);
-            for (int i = 0; i < cameras.Length; i++)
+            if (cameras[i] != null && cameras[i].isActiveAndEnabled)
             {
-                if (cameras[i] != null &&
-                    cameras[i].enabled &&
-                    cameras[i].gameObject.activeInHierarchy)
-                {
-                    transitionCamera = cameras[i];
-                    break;
-                }
+                return cameras[i];
             }
         }
 
-        if (transitionCamera == null)
-        {
-            return false;
-        }
-
-        Transform cameraTransform = transitionCamera.transform;
-        triangularTripRoot.position =
-            cameraTransform.position + cameraTransform.forward * TripDistanceFromCamera;
-
-        // Face the model toward the viewer while keeping the headset upright.
-        triangularTripRoot.rotation =
-            Quaternion.LookRotation(-cameraTransform.forward, cameraTransform.up);
-
-        return true;
+        return null;
     }
 
     private IEnumerator AnimateAlpha(float from, float to, float duration)
@@ -514,6 +444,12 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         }
 
         canvasGroup.alpha = to;
+    }
+
+    private void OnDestroy()
+    {
+        SceneManager.sceneLoaded -= HandleTransitionSceneLoaded;
+        HideCorridorCopies();
     }
 
     private static Text CreateText(
@@ -548,49 +484,5 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         text.alignment = TextAnchor.MiddleCenter;
         text.raycastTarget = false;
         return text;
-    }
-
-    private static Sprite CreateRingSprite()
-    {
-        const int size = 128;
-        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false, true)
-        {
-            name = "WorldTour_Transition_Ring",
-            wrapMode = TextureWrapMode.Clamp,
-            filterMode = FilterMode.Bilinear
-        };
-
-        Color[] pixels = new Color[size * size];
-        float center = (size - 1) * 0.5f;
-        float innerRadius = 0.36f;
-        float outerRadius = 0.44f;
-
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float dx = (x - center) / center;
-                float dy = (y - center) / center;
-                float radius = Mathf.Sqrt(dx * dx + dy * dy);
-
-                float inner = Mathf.SmoothStep(innerRadius - 0.035f, innerRadius, radius);
-                float outer = 1f - Mathf.SmoothStep(outerRadius, outerRadius + 0.035f, radius);
-                float alpha = Mathf.Clamp01(inner * outer);
-
-                float glow = Mathf.Exp(-Mathf.Pow((radius - 0.40f) * 24f, 2f));
-                alpha = Mathf.Clamp01(alpha * 0.72f + glow * 0.28f);
-
-                pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
-            }
-        }
-
-        texture.SetPixels(pixels);
-        texture.Apply(false, true);
-
-        return Sprite.Create(
-            texture,
-            new Rect(0f, 0f, size, size),
-            new Vector2(0.5f, 0.5f),
-            100f);
     }
 }
