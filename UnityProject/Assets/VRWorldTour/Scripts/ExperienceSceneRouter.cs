@@ -8,6 +8,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
     private const int RequiredExperienceCount = 7;
     private const float MinimumTransitionSeconds = 5f;
     private const float FadeDurationSeconds = 0.95f;
+    private const float TriangularTripDepartureSeconds = 1.35f;
     private const float VideoPrepareTimeoutSeconds = 45f;
 
     public static ExperienceSceneRouter Instance { get; private set; }
@@ -141,6 +142,9 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         }
 
         transitionOverlay.SetDestination(displayName);
+        // Play the imported Triangular Trip model in front of the current headset view.
+        // The camera itself never moves; the model animates before the screen fades to black.
+        yield return transitionOverlay.PlayTriangularTripDeparture(TriangularTripDepartureSeconds);
         yield return transitionOverlay.FadeToBlack(FadeDurationSeconds);
 
         AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
