@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.InputSystem;
@@ -29,6 +30,12 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     [SerializeField, Min(0.1f)] private float moveSpeed = 1.4f;
     [SerializeField, Range(0.05f, 0.5f)] private float stickDeadZone = 0.18f;
     [SerializeField, Min(-30f)] private float gravity = -9.81f;
+
+    [Header("Spawn Grounding")]
+    [SerializeField] private bool alignSpawnToHubFloor = true;
+    [SerializeField, Min(0.5f)] private float spawnProbeHeight = 3f;
+    [SerializeField, Min(5f)] private float spawnProbeDistance = 1000f;
+    [SerializeField, Range(0.005f, 0.08f)] private float spawnGroundOffset = 0.025f;
 
     [Header("VR Turning")]
     [SerializeField] private bool enableSnapTurn = true;
@@ -64,6 +71,23 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         {
             desktopPitch = NormalizeAngle(headTransform.localEulerAngles.x);
         }
+    }
+
+    private IEnumerator Start()
+    {
+        if (!alignSpawnToHubFloor)
+        {
+            yield break;
+        }
+
+        // Let the OVR rig and physics scene initialize before correcting its
+        // root position. Raycast directly against Hub_Floor so the dome,
+        // portal frames and other colliders cannot be mistaken for ground.
+        yield return null;
+        yield return new WaitForFixedUpdate();
+        yield return null;
+
+        AlignSpawnToHubFloor();
     }
 
     private void OnEnable()
@@ -124,6 +148,67 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
             new Rect(14f, 14f, 345f, 56f),
             "DESKTOP HUB PREVIEW\nWASD: move   SHIFT: sprint   Hold RMB: look   ESC: release mouse",
             style);
+    }
+
+    private void AlignSpawnToHubFloor()
+    {
+        if (characterController == null || !characterController.enabled)
+        {
+            Debug.LogError("Hub spawn alignment requires an enabled CharacterController.", this);
+            return;
+        }
+
+        GameObject floorObject = GameObject.Find("Hub_Floor");
+        if (floorObject == null)
+        {
+            Debug.LogError("Hub_Floor was not found. The portal hub may not have been generated.", this);
+            return;
+        }
+
+        Collider floorCollider = floorObject.GetComponent<Collider>();
+        if (floorCollider == null || !floorCollider.enabled)
+        {
+            Debug.LogError("Hub_Floor has no enabled collider. The player cannot be grounded.", floorObject);
+            return;
+        }
+
+        float originY = Mathf.Max(
+            transform.position.y + spawnProbeHeight,
+            floorCollider.bounds.max.y + spawnProbeHeight);
+
+        Vector3 probeOrigin = new Vector3(
+            transform.position.x,
+            originY,
+            transform.position.z);
+
+        Ray floorProbe = new Ray(probeOrigin, Vector3.down);
+        if (!floorCollider.Raycast(floorProbe, out RaycastHit floorHit, spawnProbeDistance))
+        {
+            Debug.LogError(
+                "The OVRCameraRig spawn point is not above the Hub_Floor collider. " +
+                "Check the floor mesh collider and the rig's X/Z starting position.",
+                this);
+            return;
+        }
+
+        float currentFootY = characterController.bounds.min.y;
+        float targetFootY = floorHit.point.y + spawnGroundOffset;
+        float correction = targetFootY - currentFootY;
+
+        if (Mathf.Abs(correction) > 0.001f)
+        {
+            characterController.enabled = false;
+            transform.position += Vector3.up * correction;
+            characterController.enabled = true;
+            Physics.SyncTransforms();
+        }
+
+        verticalVelocity = -1f;
+
+        Debug.Log(
+            $"VR World Tour spawn aligned to Hub_Floor at Y={floorHit.point.y:F3}. " +
+            $"Rig correction: {correction:F3} m.",
+            this);
     }
 
     private void ConfigureCharacterController()
