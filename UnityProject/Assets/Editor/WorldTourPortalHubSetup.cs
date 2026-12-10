@@ -270,6 +270,11 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             {
                 headProperty.objectReferenceValue = centerEyeCamera.transform;
             }
+            SerializedProperty trackingOffset = locomotionObject.FindProperty("trackingSpaceHeightOffset");
+            if (trackingOffset != null)
+            {
+                trackingOffset.floatValue = 0.12f;
+            }
             locomotionObject.ApplyModifiedPropertiesWithoutUndo();
 
             // Serialize the body collider in edit mode as well as configuring
