@@ -57,8 +57,11 @@ Depuis le menu supérieur **VR World Tour** :
 - **Repair Audio Import for 7 Project Videos** : active et vérifie l'import des pistes audio.
 - **Configure 360 Video Players in 7 Populated Scenes** : assigne les sept VideoClips, AudioSources, RenderTextures et Skybox Materials en fonction des dimensions réellement importées.
 - **Audit Seven-Experience Project** : vérifie les sept vidéos, les scènes, le menu, le routage, les composants Meta XR et les références audio.
+- **Create 3D Portal Hub** : remplace les sept cartes du menu par un auditorium fermé avec un dôme LED animé, sept portails, des plaques descriptives, des effets d'énergie colorés et un déplacement au joystick. Le modèle Ancient Portal Frame de Sketchfab est ajusté automatiquement au sol et à une hauteur cible.
 
-Ordre conseillé : créer/réparer les scènes 06/07 → vérifier l'import audio → configurer les sept lecteurs → lancer l'audit → tester les sept scènes dans Meta XR Simulator.
+Pour créer le hub, importer le modèle GLB, créer un prefab Unity puis suivre [docs/PORTAL_HUB_SETUP.md](docs/PORTAL_HUB_SETUP.md). Aucun téléchargement d'environnement supplémentaire n'est nécessaire : la salle, le toit animé, la texture et les matériaux sont générés dans Unity.
+
+Ordre conseillé : créer/réparer les scènes 06/07 → vérifier l'import audio → configurer les sept lecteurs → lancer l'audit → créer le hub 3D → tester les sept scènes et les interactions dans Meta XR Simulator puis sur casque.
 
 ## Médias 360°
 

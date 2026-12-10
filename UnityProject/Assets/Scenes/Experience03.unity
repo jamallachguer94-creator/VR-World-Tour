@@ -784,6 +784,8 @@ MonoBehaviour:
   - Experience03
   - Experience04
   - Experience05
+  - Experience06
+  - Experience07
 --- !u!1 &1545979023
 GameObject:
   m_ObjectHideFlags: 0
