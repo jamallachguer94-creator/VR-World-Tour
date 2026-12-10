@@ -272,6 +272,22 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
             }
             locomotionObject.ApplyModifiedPropertiesWithoutUndo();
 
+            // Serialize the body collider in edit mode as well as configuring
+            // it at runtime. Keep its bottom aligned to the hub floor (Y = 0).
+            CharacterController playerCollider = rigRoot.GetComponent<CharacterController>();
+            if (playerCollider == null)
+            {
+                playerCollider = Undo.AddComponent<CharacterController>(rigRoot.gameObject);
+            }
+
+            playerCollider.height = 1.75f;
+            playerCollider.radius = 0.28f;
+            playerCollider.center = new Vector3(0f, 0.875f, 0f);
+            playerCollider.skinWidth = 0.04f;
+            playerCollider.stepOffset = 0.25f;
+            playerCollider.slopeLimit = 45f;
+            playerCollider.minMoveDistance = 0f;
+
             WorldTourHubTeleport teleport = rigRoot.GetComponent<WorldTourHubTeleport>();
             if (teleport == null)
             {
