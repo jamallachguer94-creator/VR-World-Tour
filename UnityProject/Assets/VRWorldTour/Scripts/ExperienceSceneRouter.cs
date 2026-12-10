@@ -165,10 +165,22 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
         if (waitFor360Video)
         {
-            Video360ExperienceController videoController =
-                FindFirstObjectByType<Video360ExperienceController>();
+            // A scene can contain an unused/disabled controller as well as the configured
+            // one. Select a controller that actually has all required video references.
+            Video360ExperienceController[] videoControllers =
+                FindObjectsByType<Video360ExperienceController>(FindObjectsSortMode.None);
+            Video360ExperienceController videoController = null;
 
-            if (videoController != null && videoController.CanPrepare)
+            for (int i = 0; i < videoControllers.Length; i++)
+            {
+                if (videoControllers[i] != null && videoControllers[i].CanPrepare)
+                {
+                    videoController = videoControllers[i];
+                    break;
+                }
+            }
+
+            if (videoController != null)
             {
                 videoController.PrepareForTransition();
 
@@ -188,17 +200,18 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
                 else
                 {
                     Debug.LogError(
-                        "The destination 360 video did not prepare before the transition timeout. " +
-                        "The scene will still be revealed; check its VideoClip, RenderTexture and VideoPlayer setup.",
+                        $"The 360 video in scene '{sceneName}' did not prepare before the transition timeout. " +
+                        "Check its VideoClip, RenderTexture, VideoPlayer and media file access.",
                         videoController);
                 }
             }
             else
             {
                 Debug.LogError(
-                    "The selected experience scene has no configured Video360ExperienceController. " +
-                    "Run VR World Tour > Configure 360 Video Players in 7 Populated Scenes.",
-                    videoController);
+                    $"Scene '{sceneName}' contains {videoControllers.Length} Video360ExperienceController " +
+                    "component(s), but none has a VideoPlayer, VideoClip and RenderTexture assigned. " +
+                    "Open that scene and run VR World Tour > Configure 360 Video Players in 7 Populated Scenes.",
+                    this);
             }
         }
 
