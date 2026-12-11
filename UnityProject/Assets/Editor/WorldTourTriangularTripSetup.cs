@@ -17,6 +17,13 @@ public static class WorldTourTriangularTripSetup
     private const string ModelObjectName = "triangular_trip";
     private const string StateName = "TriangularTrip";
 
+    // Verified directly from the embedded glTF animation sampler input accessors
+    // in triangular_trip.glb: every sampler begins at 15.625 s and ends at 20.833 s.
+    // Unity's imported AnimationClip exposes a 0 s timeline origin, so using the
+    // raw curve minimum would include a long static lead-in in the 5.2 s transition.
+    private const float AuthoredMotionStartSeconds = 15.625f;
+    private const float AuthoredMotionEndSeconds = 20.833333f;
+
     [MenuItem("VR World Tour/Diagnose Triangular Trip Animation")]
     public static void Diagnose()
     {
@@ -443,9 +450,21 @@ public static class WorldTourTriangularTripSetup
         {
             start = 0f;
             end = 0f;
+            return false;
         }
 
-        return found;
+        // The GLB source animation stores its animated sampler keys in the
+        // absolute interval 15.625–20.833 s. Unity reports AnimationClip.length
+        // as 20.833 s and may expose a leading zero-time key, so override the
+        // importer-expanded timeline with the verified authored key interval.
+        if (string.Equals(clip.name, "Animation", StringComparison.Ordinal) &&
+            clip.length >= AuthoredMotionEndSeconds - 0.05f)
+        {
+            start = AuthoredMotionStartSeconds;
+            end = Mathf.Min(AuthoredMotionEndSeconds, clip.length);
+        }
+
+        return end > start;
     }
 
     private static AnimationClip TrimClip(AnimationClip source, float start, float end)
