@@ -22,6 +22,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     private CanvasGroup canvasGroup;
     private Text destinationLabel;
     private bool overlayCreated;
+    private bool manualPassageTestRunning;
 
     private Transform triangularTripRoot;
     private Vector3 triangularTripBaseScale;
@@ -220,6 +221,38 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         {
             destinationLabel.text = "ENTERING  " + displayName;
         }
+    }
+
+    public bool IsManualPassageTestRunning => manualPassageTestRunning;
+
+    /// <summary>
+    /// Runs the portal corridor in Play Mode without loading another scene.
+    /// This isolates the visual passage from destination-video setup and scene routing.
+    /// </summary>
+    public void TestTriangularTripPassageInPlayMode()
+    {
+        if (!Application.isPlaying)
+        {
+            Debug.LogError("Triangular Trip passage preview can only run in Play Mode.", this);
+            return;
+        }
+
+        if (manualPassageTestRunning)
+        {
+            Debug.LogWarning("A Triangular Trip passage preview is already running.", this);
+            return;
+        }
+
+        manualPassageTestRunning = true;
+        StartCoroutine(RunManualPassageTest());
+    }
+
+    private IEnumerator RunManualPassageTest()
+    {
+        Debug.Log("Starting isolated Triangular Trip passage preview. No scene will be loaded.", this);
+        yield return PlayTriangularTripDeparture(5.208f);
+        manualPassageTestRunning = false;
+        Debug.Log("Isolated Triangular Trip passage preview finished.", this);
     }
 
     /// <summary>
