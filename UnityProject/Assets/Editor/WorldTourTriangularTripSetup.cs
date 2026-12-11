@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
@@ -15,6 +16,150 @@ public static class WorldTourTriangularTripSetup
     private const string ControllerPath = "Assets/VRWorldTour/Art/Transitions/TriangularTrip/TriangularTrip_Transition.controller";
     private const string ModelObjectName = "triangular_trip";
     private const string StateName = "TriangularTrip";
+
+    [MenuItem("VR World Tour/Diagnose Triangular Trip Animation")]
+    public static void Diagnose()
+    {
+        if (SceneManager.GetActiveScene().path != ScenePath)
+        {
+            EditorUtility.DisplayDialog(
+                "Triangular Trip diagnostics",
+                "Open Assets/Scenes/MainMenu.unity first, then run this diagnostic again. " +
+                "The diagnostic does not switch scenes or modify project assets.",
+                "OK");
+            return;
+        }
+
+        GameObject model = GameObject.Find(ModelObjectName);
+        if (model == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Triangular Trip diagnostics",
+                "No active GameObject named triangular_trip was found in MainMenu.",
+                "OK");
+            return;
+        }
+
+        AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(ModelPath)
+            .OfType<AnimationClip>()
+            .Where(c => c != null && !c.name.StartsWith("__preview__", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        Animator[] animators = model.GetComponentsInChildren<Animator>(true);
+        Transform[] transforms = model.GetComponentsInChildren<Transform>(true);
+        StringBuilder report = new StringBuilder();
+
+        report.AppendLine("TRIANGULAR TRIP — NON-DESTRUCTIVE DIAGNOSTIC");
+        report.AppendLine("Scene: " + ScenePath);
+        report.AppendLine("Model root: " + model.name);
+        report.AppendLine("Hierarchy Transform count: " + transforms.Length);
+        report.AppendLine("Embedded AnimationClip count: " + clips.Length);
+        report.AppendLine("Animator component count: " + animators.Length);
+
+        if (animators.Length == 0)
+            report.AppendLine("Animator root: NONE (the preparation command will add one to triangular_trip).");
+
+        for (int i = 0; i < animators.Length; i++)
+        {
+            Animator animator = animators[i];
+            report.AppendLine(
+                "Animator[" + i + "] path: " + GetRelativePath(model.transform, animator.transform) +
+                "; controller: " +
+                (animator.runtimeAnimatorController != null
+                    ? animator.runtimeAnimatorController.name
+                    : "<none>"));
+        }
+
+        if (clips.Length == 0)
+        {
+            report.AppendLine("RESULT: FAIL — Unity exposes no AnimationClip sub-asset for this GLB.");
+        }
+        else
+        {
+            for (int i = 0; i < clips.Length; i++)
+            {
+                AnimationClip clip = clips[i];
+                EditorCurveBinding[] floatBindings = AnimationUtility.GetCurveBindings(clip);
+                EditorCurveBinding[] objectBindings = AnimationUtility.GetObjectReferenceCurveBindings(clip);
+                int uniquePaths = floatBindings.Select(b => b.path)
+                    .Concat(objectBindings.Select(b => b.path))
+                    .Distinct()
+                    .Count();
+
+                report.AppendLine("");
+                report.AppendLine("Clip[" + i + "]: " + clip.name);
+                report.AppendLine("Length: " + clip.length.ToString("F3") + " s; frame rate: " + clip.frameRate.ToString("F3"));
+                report.AppendLine("Float curves: " + floatBindings.Length +
+                    "; object-reference curves: " + objectBindings.Length +
+                    "; unique binding paths: " + uniquePaths);
+
+                List<string> missing = FindMissingBindingPaths(model.transform, floatBindings, objectBindings);
+                report.AppendLine("Paths resolved from triangular_trip root: " +
+                    (uniquePaths - missing.Count) + "/" + uniquePaths);
+
+                if (missing.Count > 0)
+                {
+                    report.AppendLine("Missing path examples:");
+                    foreach (string item in missing.Take(16))
+                        report.AppendLine("  - " + item);
+                }
+
+                if (animators.Length > 0)
+                {
+                    for (int a = 0; a < animators.Length; a++)
+                    {
+                        List<string> animatorMissing = FindMissingBindingPaths(
+                            animators[a].transform,
+                            floatBindings,
+                            objectBindings);
+
+                        report.AppendLine(
+                            "Paths resolved from Animator[" + a + "] root: " +
+                            (uniquePaths - animatorMissing.Count) + "/" + uniquePaths);
+                    }
+                }
+            }
+
+            report.AppendLine("");
+            report.AppendLine("RESULT: Diagnostic only. No assets or scene objects were changed.");
+        }
+
+        string fullReport = report.ToString();
+        Debug.Log(fullReport, model);
+        EditorGUIUtility.systemCopyBuffer = fullReport;
+
+        string summary = clips.Length == 0
+            ? "No imported AnimationClip was found."
+            : "Found " + clips.Length + " clip(s) and " +
+              AnimationUtility.GetCurveBindings(clips[0]).Length +
+              " float bindings in the first clip.";
+
+        EditorUtility.DisplayDialog(
+            "Triangular Trip diagnostic copied",
+            summary + "\n\nThe full technical report was copied to the clipboard and written to the Unity Console. " +
+            "No project assets or scene objects were modified.",
+            "OK");
+    }
+
+    private static string GetRelativePath(Transform root, Transform target)
+    {
+        if (root == target)
+            return "<model root>";
+
+        List<string> names = new List<string>();
+        Transform current = target;
+        while (current != null && current != root)
+        {
+            names.Add(current.name);
+            current = current.parent;
+        }
+
+        if (current != root)
+            return "<outside model hierarchy>";
+
+        names.Reverse();
+        return string.Join("/", names);
+    }
 
     [MenuItem("VR World Tour/Prepare Triangular Trip Animation (Sketchfab)")]
     public static void Prepare()
