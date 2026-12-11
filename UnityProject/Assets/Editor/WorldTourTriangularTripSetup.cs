@@ -168,6 +168,43 @@ public static class WorldTourTriangularTripSetup
         return string.Join("/", names);
     }
 
+    [MenuItem("VR World Tour/Test Triangular Trip Passage (Play Mode)")]
+    public static void TestPassageInPlayMode()
+    {
+        if (!EditorApplication.isPlaying)
+        {
+            EditorUtility.DisplayDialog(
+                "Triangular Trip passage preview",
+                "Enter Play Mode in MainMenu first. Then run this command again. " +
+                "The preview will animate the portal corridor without loading another scene.",
+                "OK");
+            return;
+        }
+
+        WorldTourSceneTransitionOverlay overlay =
+            UnityEngine.Object.FindAnyObjectByType<WorldTourSceneTransitionOverlay>();
+
+        if (overlay == null)
+        {
+            EditorUtility.DisplayDialog(
+                "Triangular Trip passage preview",
+                "No WorldTourSceneTransitionOverlay was found. Make sure MainMenu contains the ExperienceSceneRouter.",
+                "OK");
+            return;
+        }
+
+        if (overlay.IsManualPassageTestRunning)
+        {
+            EditorUtility.DisplayDialog(
+                "Triangular Trip passage preview",
+                "The isolated passage preview is already running.",
+                "OK");
+            return;
+        }
+
+        overlay.TestTriangularTripPassageInPlayMode();
+    }
+
     [MenuItem("VR World Tour/Prepare Triangular Trip Animation (Sketchfab)")]
     public static void Prepare()
     {
