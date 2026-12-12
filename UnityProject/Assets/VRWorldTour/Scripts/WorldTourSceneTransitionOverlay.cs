@@ -264,7 +264,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     }
 
     /// <summary>
-    /// Plays the real imported Sketchfab animation on three portal copies.
+    /// Plays the real imported Sketchfab animation on four animated layers.
     /// The copies move from in front of the player to behind the player, so
     /// the viewer experiences a forward passage through the animated structures.
     /// The headset/camera itself never moves.
