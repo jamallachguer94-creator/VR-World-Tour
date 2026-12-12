@@ -13,9 +13,9 @@ using UnityEngine.UI;
 public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 {
     private const string TriangularTripObjectName = "triangular_trip";
-    private const int PortalCopyCount = 4;
+    private const int PortalCopyCount = 3;
     private const float PortalTargetDiameter = 4.2f;
-    private const float PortalSpacing = 2.5f;
+    private const float PortalSpacing = 2.8f;
     private const float ApproachDistanceBeyondGate = 4.0f;
     private const float ApproachPhaseSeconds = 1.15f;
     private const float PassageDistanceBehindPlayer = 5.5f;
@@ -264,7 +264,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     }
 
     /// <summary>
-    /// Plays the real imported Sketchfab animation on four animated layers.
+    /// Plays the real imported Sketchfab animation on three animated layers.
     /// The copies move from in front of the player to behind the player, so
     /// the viewer experiences a forward passage through the animated structures.
     /// The headset/camera itself never moves.
