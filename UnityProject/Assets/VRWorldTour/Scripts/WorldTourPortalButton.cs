@@ -249,7 +249,9 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
             portalVisual.PlayActivation();
         }
 
-        // The router performs the full five-second scene/360-video transition.
-        router.OpenExperience(experienceIndex);
+        // Use this activated gate as the entrance point for the Triangular Trip passage.
+        // Its appearance and the existing proximity activation remain unchanged.
+        Transform activatedGate = portalVisual != null ? portalVisual.transform : transform;
+        router.OpenExperience(experienceIndex, activatedGate);
     }
 }
