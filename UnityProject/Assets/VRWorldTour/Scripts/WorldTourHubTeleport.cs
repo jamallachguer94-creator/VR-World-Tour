@@ -103,8 +103,16 @@ public sealed class WorldTourHubTeleport : MonoBehaviour
             return;
         }
 
-        Vector3 worldOrigin = transform.TransformPoint(controllerPosition);
-        Quaternion worldRotation = transform.rotation * controllerRotation;
+        // XR device poses are expressed in tracking-origin space, not in the
+        // OVRCameraRig root's local space. Use the same TrackingSpace that
+        // owns CenterEyeAnchor so the ray remains aligned after head-height
+        // offsets and rig yaw changes.
+        Transform trackingSpace = headTransform != null && headTransform.parent != null
+            ? headTransform.parent
+            : transform;
+
+        Vector3 worldOrigin = trackingSpace.TransformPoint(controllerPosition);
+        Quaternion worldRotation = trackingSpace.rotation * controllerRotation;
         Ray ray = new Ray(worldOrigin, worldRotation * Vector3.forward);
         bool validLanding = TryFindLanding(ray, out RaycastHit hit);
         UpdateVisuals(ray.origin, validLanding ? hit.point : ray.origin + ray.direction * maxTeleportDistance,
