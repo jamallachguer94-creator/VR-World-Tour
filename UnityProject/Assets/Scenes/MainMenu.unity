@@ -8029,6 +8029,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -5644133064174452605, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_Controller
+      value: 
+      objectReference: {fileID: 9100000, guid: eb9a86f06ccac7a46be94b94c1bdd669, type: 2}
+    - target: {fileID: -5644133064174452605, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
+      propertyPath: m_UpdateMode
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 8128668236925612103, guid: 94abd95a557200741a67f2cab4994ce1, type: 3}
       propertyPath: m_Name
       value: triangular_trip
