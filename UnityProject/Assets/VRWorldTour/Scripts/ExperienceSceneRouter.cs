@@ -57,6 +57,11 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
     public void OpenExperience(int index)
     {
+        OpenExperience(index, null);
+    }
+
+    public void OpenExperience(int index, Transform activatedGate)
+    {
         if (experienceSceneNames == null || experienceSceneNames.Length != RequiredExperienceCount)
         {
             Debug.LogError(
@@ -78,15 +83,19 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
             "DESTINATION 07"
         };
 
-        BeginTransition(experienceSceneNames[index], displayNames[index], true);
+        BeginTransition(experienceSceneNames[index], displayNames[index], true, activatedGate);
     }
 
     public void ReturnToMainMenu()
     {
-        BeginTransition(mainMenuSceneName, "VR WORLD TOUR HUB", false);
+        BeginTransition(mainMenuSceneName, "VR WORLD TOUR HUB", false, null);
     }
 
-    private void BeginTransition(string sceneName, string displayName, bool waitFor360Video)
+    private void BeginTransition(
+        string sceneName,
+        string displayName,
+        bool waitFor360Video,
+        Transform activatedGate)
     {
         if (isLoading)
         {
@@ -117,13 +126,15 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         StartCoroutine(LoadSceneWithPortalTransition(
             sceneName,
             displayName,
-            waitFor360Video));
+            waitFor360Video,
+            activatedGate));
     }
 
     private IEnumerator LoadSceneWithPortalTransition(
         string sceneName,
         string displayName,
-        bool waitFor360Video)
+        bool waitFor360Video,
+        Transform activatedGate)
     {
         isLoading = true;
         IsTransitioning = true;
@@ -142,9 +153,12 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         }
 
         transitionOverlay.SetDestination(displayName);
-        // Play the imported Triangular Trip model in front of the current headset view.
-        // The camera itself never moves; the model animates before the screen fades to black.
+        transitionOverlay.SetActivatedGate(activatedGate);
+
+        // First the animated layers approach the selected gate. They then form
+        // a passage that travels around the headset before the screen fades to black.
         yield return transitionOverlay.PlayTriangularTripDeparture(TriangularTripDepartureSeconds);
+        transitionOverlay.SetActivatedGate(null);
         yield return transitionOverlay.FadeToBlack(FadeDurationSeconds);
 
         AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
