@@ -74,24 +74,14 @@ public static class WorldTourBackroomsSetup
 
             EditorUtility.DisplayDialog(
                 "Experience03 — THE BACKROOMS",
-                "The old video content was replaced.
-
-" +
-                "• 7 × 7 procedural maze with interconnected rooms
-" +
-                "• Seated first-person controller movement and snap turning
-" +
-                "• Existing Meta XR rig and controller/hand visuals preserved
-" +
-                "• Three passive watchers that only look at the player
-" +
-                "• Original procedural fluorescent hum
-" +
-                "• Exit prompt: press A on the right controller to return to the hub
-
-" +
-                "Editor preview: WASD, hold right mouse button to look, E near the exit.
-" +
+                "The old video content was replaced.\n\n" +
+                "• 7 × 7 procedural maze with interconnected rooms\n" +
+                "• Seated first-person controller movement and snap turning\n" +
+                "• Existing Meta XR rig and controller/hand visuals preserved\n" +
+                "• Three passive watchers that only look at the player\n" +
+                "• Original procedural fluorescent hum\n" +
+                "• Exit prompt: press A on the right controller to return to the hub\n\n" +
+                "Editor preview: WASD, hold right mouse button to look, E near the exit.\n" +
                 "A physical Meta Quest 3 build is still required for final device validation.",
                 "OK");
             Debug.Log("Experience03 was replaced with THE BACKROOMS.");
@@ -101,9 +91,7 @@ public static class WorldTourBackroomsSetup
             Debug.LogException(ex);
             EditorUtility.DisplayDialog(
                 "Backrooms setup error",
-                "The editor setup did not finish. Inspect the Console before continuing.
-
-" + ex.Message,
+                "The editor setup did not finish. Inspect the Console before continuing.\n\n" + ex.Message,
                 "OK");
         }
     }
