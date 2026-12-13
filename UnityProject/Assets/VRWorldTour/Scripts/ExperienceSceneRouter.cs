@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -8,8 +9,10 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
     private const int RequiredExperienceCount = 7;
     private const float MinimumTransitionSeconds = 5f;
     private const float FadeDurationSeconds = 0.95f;
+    private const float BlackEnvironmentCoverSeconds = 0.42f;
     private const float PsychedelicPassageSeconds = 6.8f;
     private const float VideoPrepareTimeoutSeconds = 45f;
+    private const float VideoFirstFrameTimeoutSeconds = 12f;
 
     public static ExperienceSceneRouter Instance { get; private set; }
 
@@ -155,117 +158,36 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         transitionOverlay.SetDestination(displayName);
         transitionOverlay.SetActivatedGate(activatedGate);
 
-        // Start loading the destination in the background while the player sees
-        // the gate ignition and vortex. Keep the current world active until the
-        // passage is completely finished and the fade has covered the view.
-        AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
-            sceneName,
-            LoadSceneMode.Single);
-
-        if (loadOperation == null)
+        if (waitFor360Video)
         {
-            Debug.LogError($"Unity could not start loading scene '{sceneName}'.", this);
-            transitionOverlay.SetActivatedGate(null);
+            yield return LoadExperienceWithSynchronizedVideo(sceneName, activatedGate);
             FinishTransition();
             yield break;
         }
 
-        loadOperation.allowSceneActivation = false;
-
-        if (waitFor360Video && activatedGate != null)
-        {
-            Debug.Log(
-                $"Portal approach accepted. Showing the psychedelic passage before revealing '{sceneName}'.",
-                this);
-
-            yield return transitionOverlay.PlayPsychedelicGatePassage(PsychedelicPassageSeconds);
-        }
-
-        transitionOverlay.SetActivatedGate(null);
+        // Returning to the hub keeps the simple opaque fade. Experience entry
+        // uses the separate black-void/vortex/video synchronization sequence.
         yield return transitionOverlay.FadeToBlack(FadeDurationSeconds);
 
-        // Unity pauses async scene loading at 0.9 while activation is disabled.
-        // Wait here under black, then activate only after the vortex has cleared.
-        float sceneReadyStart = Time.unscaledTime;
-        while (loadOperation.progress < 0.9f &&
-               Time.unscaledTime - sceneReadyStart < VideoPrepareTimeoutSeconds)
+        AsyncOperation returnOperation = SceneManager.LoadSceneAsync(
+            sceneName,
+            LoadSceneMode.Single);
+
+        if (returnOperation == null)
+        {
+            Debug.LogError($"Unity could not start loading scene '{sceneName}'.", this);
+            yield return transitionOverlay.FadeFromBlack(FadeDurationSeconds);
+            FinishTransition();
+            yield break;
+        }
+
+        while (!returnOperation.isDone)
         {
             yield return null;
-        }
-
-        if (loadOperation.progress < 0.9f)
-        {
-            Debug.LogWarning(
-                $"Scene '{sceneName}' is taking longer than expected to preload. " +
-                "Keeping the view black until Unity finishes the load.",
-                this);
-        }
-
-        loadOperation.allowSceneActivation = true;
-
-        while (!loadOperation.isDone)
-        {
-            yield return null;
-        }
-
-        // Allow the destination scene's Awake/Start methods to register the video player.
-        yield return null;
-
-        if (waitFor360Video)
-        {
-            // A scene can contain an unused/disabled controller as well as the configured
-            // one. Select a controller that actually has all required video references.
-            Video360ExperienceController[] videoControllers =
-                FindObjectsByType<Video360ExperienceController>(FindObjectsSortMode.None);
-            Video360ExperienceController videoController = null;
-
-            for (int i = 0; i < videoControllers.Length; i++)
-            {
-                if (videoControllers[i] != null && videoControllers[i].CanPrepare)
-                {
-                    videoController = videoControllers[i];
-                    break;
-                }
-            }
-
-            if (videoController != null)
-            {
-                videoController.PrepareForTransition();
-
-                float prepareStartTime = Time.unscaledTime;
-                while (!videoController.IsVideoPrepared &&
-                       !videoController.HasPreparationFailed &&
-                       Time.unscaledTime - prepareStartTime < VideoPrepareTimeoutSeconds)
-                {
-                    yield return null;
-                }
-
-                if (videoController.IsVideoPrepared)
-                {
-                    // Start the panoramic video while the transition overlay is still black.
-                    videoController.PlayPreparedVideo();
-                }
-                else
-                {
-                    Debug.LogError(
-                        $"The 360 video in scene '{sceneName}' did not prepare before the transition timeout. " +
-                        "Check its VideoClip, RenderTexture, VideoPlayer and media file access.",
-                        videoController);
-                }
-            }
-            else
-            {
-                Debug.LogError(
-                    $"Scene '{sceneName}' contains {videoControllers.Length} Video360ExperienceController " +
-                    "component(s), but none has a VideoPlayer, VideoClip and RenderTexture assigned. " +
-                    "Open that scene and run VR World Tour > Configure 360 Video Players in 7 Populated Scenes.",
-                    this);
-            }
         }
 
         float elapsed = Time.unscaledTime - transitionStartTime;
         float timeBeforeReveal = MinimumTransitionSeconds - elapsed - FadeDurationSeconds;
-
         if (timeBeforeReveal > 0f)
         {
             yield return new WaitForSecondsRealtime(timeBeforeReveal);
@@ -273,6 +195,177 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
         yield return transitionOverlay.FadeFromBlack(FadeDurationSeconds);
         FinishTransition();
+    }
+
+    private IEnumerator LoadExperienceWithSynchronizedVideo(
+        string sceneName,
+        Transform activatedGate)
+    {
+        // First cover the hub with black, then remove all old-world renderers
+        // and scene canvases. The vortex is created on this truly black stage.
+        yield return transitionOverlay.EnterBlackEnvironment(
+            BlackEnvironmentCoverSeconds);
+
+        AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+            sceneName,
+            LoadSceneMode.Single);
+
+        if (loadOperation == null)
+        {
+            Debug.LogError($"Unity could not start loading scene '{sceneName}'.", this);
+            transitionOverlay.RestoreBlackEnvironment();
+            yield return transitionOverlay.FadeFromBlack(FadeDurationSeconds);
+            yield break;
+        }
+
+        // Do not activate the destination yet. The tunnel will reach its
+        // hold position around the tracked player while the scene loads.
+        loadOperation.allowSceneActivation = false;
+
+        bool videoReady = false;
+        bool passageFinished = false;
+
+        StartCoroutine(RunPassageUntilVideoReady(
+            () => videoReady,
+            () => passageFinished = true));
+
+        float sceneLoadStart = Time.unscaledTime;
+        while (loadOperation.progress < 0.9f)
+        {
+            if (Time.unscaledTime - sceneLoadStart > VideoPrepareTimeoutSeconds)
+            {
+                Debug.LogWarning(
+                    $"Scene '{sceneName}' is still preloading. The vortex will remain visible until the scene and video are ready.",
+                    this);
+            }
+
+            yield return null;
+        }
+
+        // Activating the scene replaces the hub camera rig (no duplicate XR rigs).
+        // The overlay receives sceneLoaded and forces the new camera to stay black.
+        loadOperation.allowSceneActivation = true;
+        while (!loadOperation.isDone)
+        {
+            yield return null;
+        }
+
+        yield return null;
+        transitionOverlay.SetActivatedGate(null);
+        transitionOverlay.ApplyBlackEnvironmentToActiveScene();
+
+        Video360ExperienceController[] videoControllers =
+            FindObjectsByType<Video360ExperienceController>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None);
+
+        Video360ExperienceController videoController = null;
+        for (int i = 0; i < videoControllers.Length; i++)
+        {
+            if (videoControllers[i] != null &&
+                videoControllers[i].CanPrepare)
+            {
+                videoController = videoControllers[i];
+                break;
+            }
+        }
+
+        bool videoShown = false;
+        string videoFailure = null;
+
+        if (videoController == null)
+        {
+            videoFailure =
+                $"No configured 360 VideoPlayer, VideoClip and RenderTexture were found in '{sceneName}'.";
+            Debug.LogError(
+                videoFailure + " Check the scene and run VR World Tour > Configure 360 Video Players in 7 Populated Scenes.",
+                this);
+        }
+        else
+        {
+            videoController.PrepareForTransition();
+
+            float prepareStartTime = Time.unscaledTime;
+            while (!videoController.IsVideoPrepared &&
+                   !videoController.HasPreparationFailed &&
+                   Time.unscaledTime - prepareStartTime < VideoPrepareTimeoutSeconds)
+            {
+                yield return null;
+            }
+
+            if (!videoController.IsVideoPrepared)
+            {
+                videoFailure =
+                    $"The 360 video in '{sceneName}' failed to prepare.";
+                Debug.LogError(
+                    videoFailure + " Check the imported MP4, VideoClip, RenderTexture and Android codec compatibility.",
+                    videoController);
+            }
+            else
+            {
+                // Start decoding while the camera still clears to black.
+                // Do not reveal the skybox until VideoPlayer confirms a real frame.
+                videoController.PlayPreparedVideo();
+
+                float firstFrameStart = Time.unscaledTime;
+                while (!videoController.HasRenderedFirstFrame &&
+                       !videoController.HasPreparationFailed &&
+                       Time.unscaledTime - firstFrameStart < VideoFirstFrameTimeoutSeconds)
+                {
+                    yield return null;
+                }
+
+                if (videoController.HasRenderedFirstFrame)
+                {
+                    transitionOverlay.RevealVideoEnvironment();
+                    videoShown = true;
+                    Debug.Log(
+                        $"First 360 frame for '{sceneName}' is ready. Releasing the vortex for the final reveal.",
+                        videoController);
+                    videoReady = true;
+                }
+                else
+                {
+                    videoFailure =
+                        $"The 360 video in '{sceneName}' did not render its first frame.";
+                    Debug.LogError(videoFailure, videoController);
+                }
+            }
+        }
+
+        // On errors, release the effect so the transition cannot deadlock.
+        // The camera remains black and an on-screen message explains the issue.
+        if (!videoReady)
+        {
+            videoReady = true;
+        }
+
+        while (!passageFinished)
+        {
+            yield return null;
+        }
+
+        if (!videoShown)
+        {
+            transitionOverlay.ShowVideoPreparationFailure(
+                string.IsNullOrEmpty(videoFailure)
+                    ? "360 VIDEO COULD NOT START"
+                    : "360 VIDEO NOT READY");
+        }
+    }
+
+    private IEnumerator RunPassageUntilVideoReady(
+        Func<bool> videoReady,
+        Action onFinished)
+    {
+        yield return transitionOverlay.PlayPsychedelicGatePassage(
+            PsychedelicPassageSeconds,
+            videoReady);
+
+        if (onFinished != null)
+        {
+            onFinished();
+        }
     }
 
     private void FinishTransition()
