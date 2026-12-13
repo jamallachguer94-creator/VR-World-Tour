@@ -311,14 +311,15 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
                 videoController.PlayPreparedVideo();
 
                 float firstFrameStart = Time.unscaledTime;
-                while (!videoController.HasRenderedFirstFrame &&
+                while ((!videoController.HasRenderedFirstFrame ||
+                        !videoController.IsVideoPlaying) &&
                        !videoController.HasPreparationFailed &&
                        Time.unscaledTime - firstFrameStart < VideoFirstFrameTimeoutSeconds)
                 {
                     yield return null;
                 }
 
-                if (videoController.HasRenderedFirstFrame)
+                if (videoController.HasRenderedFirstFrame && videoController.IsVideoPlaying)
                 {
                     // The first frame is decoded and playing, but keep the
                     // camera and destination scene black until the vortex has
