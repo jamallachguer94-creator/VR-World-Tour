@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 /// <summary>
 /// Runtime-generated immersive gate vortex.
 /// The gate itself is left untouched. A portal halo ignites at the selected gate,
-/// a deep spiral tunnel unfolds, then the complete structure sweeps through and
-/// clears behind the tracked XR player. No imported model, clip, or Animator.
+/// the complete tunnel forms around the tracked XR viewer and stays centered
+/// there until the destination video is ready. No imported model, clip, or Animator.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
@@ -20,7 +20,6 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
     private const float MiddleRadius = 2.02f;
     private const float InnerRadius = 1.10f;
     private const float StartClearance = 0.22f;
-    private const float ExitClearance = 7.2f;
     private const float GateIgnitionFraction = 0.14f;
 
     private readonly List<Transform> rings = new List<Transform>();
@@ -50,8 +49,6 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
 
         direction.Normalize();
         duration = Mathf.Max(0.1f, duration);
-        gateDistance = Mathf.Max(0.75f, gateDistance);
-
         BuildTunnel();
 
         if (rings.Count != RingCount ||
@@ -73,9 +70,9 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         }
 
         float tunnelLength = (RingCount - 1) * RingSpacing;
-        // Begin with the full tunnel already surrounding the viewer. Its center
-        // is aligned with the XR camera position, so there is no distant approach.
-        float totalTravelDistance = tunnelLength * 0.5f + ExitClearance;
+        // Keep the full tunnel centered on the viewer for the entire passage.
+        // It must never travel away from the player; the video-ready signal controls
+        // when the effect is removed and the destination is revealed.
 
         // Hold the tunnel around the player, not behind them, until the destination
         // decoder has prepared and rendered its first 360-degree frame.
@@ -131,15 +128,10 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
             float ignition = Mathf.Clamp01(t / GateIgnitionFraction);
             float deployment = EaseOutCubic(ignition);
 
-            float travelT = Mathf.Clamp01(
-                (t - GateIgnitionFraction) / (1f - GateIgnitionFraction));
-            float travelled = totalTravelDistance * EaseInOutCubic(travelT);
-
-            // Keep the tunnel axis fixed: no corkscrew, yaw, pitch, or lateral
-            // wobble. It starts centered on the viewer and then travels straight.
+            // Lock the tunnel in place around the player's starting viewpoint.
+            // No forward translation means the structure cannot recede into the distance.
             transform.position =
-                viewerStartPosition - direction * (tunnelLength * 0.5f) +
-                direction * travelled;
+                viewerStartPosition - direction * (tunnelLength * 0.5f);
             transform.rotation = facingRotation;
 
             float wholeTunnelPulse = 1f + Mathf.Sin(elapsed * 4.15f) * 0.065f;
@@ -210,7 +202,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
 
         transform.localScale = Vector3.one;
         Debug.Log(
-            "Psychedelic Gate Passage cleared behind the viewer after the destination video was ready.",
+            "Psychedelic Gate Passage stayed centered around the viewer and was removed after the destination video was ready.",
             this);
     }
 
@@ -769,7 +761,9 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
             return;
         }
 
-        float hueShift = elapsed * 0.31f;
+        // A fast, continuous rainbow sweep (about 1.6 full hue cycles per second).
+        // This changes colour smoothly rather than flashing between solid colours.
+        float hueShift = elapsed * 1.6f;
 
         for (int i = 0; i < palette.Length; i++)
         {
@@ -827,13 +821,6 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
     private static float EaseOutCubic(float t)
     {
         return 1f - Mathf.Pow(1f - t, 3f);
-    }
-
-    private static float EaseInOutCubic(float t)
-    {
-        return t < 0.5f
-            ? 4f * t * t * t
-            : 1f - Mathf.Pow(-2f * t + 2f, 3f) * 0.5f;
     }
 
     private void ReleaseOwnedAssets()
