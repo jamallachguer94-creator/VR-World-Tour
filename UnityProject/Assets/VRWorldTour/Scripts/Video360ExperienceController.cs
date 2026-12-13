@@ -31,7 +31,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
 
     public bool HasPreparationFailed { get; private set; }
     public bool HasRenderedFirstFrame { get; private set; }
-    public bool IsVideoPlaying => videoPlayer != null && videoPlayer.isPlaying
+    public bool IsVideoPlaying => videoPlayer != null && videoPlayer.isPlaying;
 
     public bool CanPrepare =>
         isActiveAndEnabled &&
