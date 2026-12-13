@@ -1,8 +1,9 @@
 using System.Collections;
 using UnityEngine;
-using UnityEngine.XR;
 using UnityEngine.InputSystem;
 using XRInputDevice = UnityEngine.XR.InputDevice;
+using XRInputDevices = UnityEngine.XR.InputDevices;
+using XRNode = UnityEngine.XR.XRNode;
 using XRCommonUsages = UnityEngine.XR.CommonUsages;
 
 /// <summary>
@@ -19,7 +20,7 @@ using XRCommonUsages = UnityEngine.XR.CommonUsages;
 /// - Escape releases the mouse cursor.
 /// </summary>
 [DisallowMultipleComponent]
-[RequireComponent(typeof(CharacterController))]
+[RequireComponent(typeof(UnityEngine.CharacterController))]
 public sealed class WorldTourHubLocomotion : MonoBehaviour
 {
     [Header("References")]
@@ -47,10 +48,11 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     [SerializeField] private bool enableDesktopPlayModeControls = true;
     [SerializeField, Min(0.1f)] private float desktopMoveSpeed = 4f;
     [SerializeField, Min(1f)] private float desktopSprintMultiplier = 2f;
+    [SerializeField, Range(1f, 2.5f)] private float vrSprintMultiplier = 1.75f;
     [SerializeField, Min(0.1f)] private float desktopMouseSensitivity = 2.2f;
     [SerializeField, Range(45f, 85f)] private float desktopMaxLookAngle = 80f;
 
-    private CharacterController characterController;
+    private UnityEngine.CharacterController characterController;
     private XRInputDevice leftController;
     private XRInputDevice rightController;
     private float verticalVelocity;
@@ -58,13 +60,35 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     private float desktopPitch;
     private bool desktopMovementActive;
     private bool desktopSprintActive;
+    private bool vrSprintActive;
     private bool desktopMouseLookActive;
     private bool previousCursorVisible;
     private CursorLockMode previousCursorLockMode;
 
+    /// <summary>Configure the existing XR rig for seated Backrooms movement.</summary>
+    public void ConfigureForBackrooms(Transform trackedHead)
+    {
+        headTransform = trackedHead;
+        enableSmoothMovement = true;
+        moveSpeed = 2.2f;
+        desktopMoveSpeed = 4.5f;
+        desktopSprintMultiplier = 2f;
+        vrSprintMultiplier = 1.75f;
+        alignSpawnToHubFloor = true;
+        trackingSpaceHeightOffset = 0f;
+        enableSnapTurn = true;
+        snapTurnAngle = 30f;
+        snapTurnCooldown = 0.30f;
+
+        if (characterController == null)
+            characterController = GetComponent<UnityEngine.CharacterController>();
+        if (characterController != null)
+            ConfigureCharacterController();
+    }
+
     private void Awake()
     {
-        characterController = GetComponent<CharacterController>();
+        characterController = GetComponent<UnityEngine.CharacterController>();
         ConfigureCharacterController();
         RefreshDevices();
 
@@ -113,6 +137,7 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         Vector2 turnAxis = ReadThumbstick(rightController);
 
         ApplyDesktopControls(ref movementAxis);
+        vrSprintActive = !desktopMovementActive && ReadSprintButton(leftController);
         ApplyMovement(movementAxis);
         ApplySnapTurn(turnAxis.x);
     }
@@ -148,7 +173,7 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
 
         GUI.Label(
             new Rect(14f, 14f, 345f, 56f),
-            "DESKTOP HUB PREVIEW\nWASD: move   SHIFT: sprint   Hold RMB: look   ESC: release mouse",
+            "DESKTOP HUB PREVIEW\nWASD: move   SHIFT: sprint   Hold RMB: look   ESC: release mouse\nVR: left stick moves   left stick click: sprint",
             style);
     }
 
@@ -241,8 +266,15 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
 
     private void RefreshDevices()
     {
-        leftController = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
-        rightController = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+        leftController = XRInputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+        rightController = XRInputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+    }
+
+    private static bool ReadSprintButton(XRInputDevice device)
+    {
+        return device.isValid &&
+               device.TryGetFeatureValue(XRCommonUsages.primary2DAxisClick, out bool pressed) &&
+               pressed;
     }
 
     private static Vector2 ReadThumbstick(XRInputDevice device)
@@ -374,7 +406,7 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
         float speed = desktopMovementActive
             ? desktopMoveSpeed * (desktopSprintActive ? desktopSprintMultiplier : 1f)
-            : moveSpeed;
+            : moveSpeed * (vrSprintActive ? vrSprintMultiplier : 1f);
         Vector3 horizontalVelocity = (forward * axis.y + right * axis.x) * speed;
 
         if (characterController.isGrounded && verticalVelocity < 0f)

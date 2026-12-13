@@ -26,7 +26,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
     {
         "NASA SPACEWALK",
         "SWISS TRAIN",
-        "IT 360",
+        "THE BACKROOMS",
         "BBC SPACEWALK",
         "KRUSTY KRAB",
         "GRANNY VR",
@@ -48,7 +48,7 @@ public sealed class WorldTourPortalHubSetup : ScriptableWizard
     {
         "A new world is waiting beyond this gateway. Replace this note with a short introduction to the destination.",
         "Discover a different place, its atmosphere and remarkable views. Add your own destination story here.",
-        "Step into another experience. Tell visitors what makes this journey special and what they can expect to see.",
+        "Find your way through endless yellow corridors, quiet rooms and distant watchers. Reach the exit to return to the portal hub.",
         "A new perspective is just beyond the portal. Replace this placeholder with your own description.",
         "Explore somewhere extraordinary. Add a few lines about the location, its highlights and its story.",
         "Every destination has a story. Replace this note with the details you want visitors to discover.",

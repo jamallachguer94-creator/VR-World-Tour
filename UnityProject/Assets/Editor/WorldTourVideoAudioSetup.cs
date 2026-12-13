@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.Video;
 
 /// <summary>
-/// Enables embedded audio import only for the seven mapped project videos,
+/// Enables embedded audio import only for the six mapped project videos,
 /// leaving unrelated MP4 files in the media folder untouched.
 /// </summary>
 public static class WorldTourVideoAudioSetup
@@ -15,11 +15,11 @@ public static class WorldTourVideoAudioSetup
 
     private static readonly string[] ProjectVideoTokens =
     {
-        "nasa", "nxvqgq7vsns", "3v15ib3pc94", "hedzv7d4cbq",
+        "nasa", "nxvqgq7vsns", "hedzv7d4cbq",
         "msi5vfpm mse", "w4vpgzjixui", "anitkabir360"
     };
 
-    [MenuItem("VR World Tour/Repair Audio Import for 7 Project Videos")]
+    [MenuItem("VR World Tour/Repair Audio Import for 6 Project Videos")]
     public static void RepairAudioImportForAllVideos()
     {
         if (!AssetDatabase.IsValidFolder(VideoFolder))

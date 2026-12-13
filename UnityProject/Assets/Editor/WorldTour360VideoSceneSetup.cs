@@ -51,14 +51,13 @@ public static class WorldTour360VideoSceneSetup
     {
         new SceneVideo("Experience01", "nasa", 3840, 2048, 30.00),
         new SceneVideo("Experience02", "nxvqgq7vsns", 3840, 2160, 59.94),
-        new SceneVideo("Experience03", "3v15ib3pc94", 1920, 1080, 30.00),
         new SceneVideo("Experience04", "hedzv7d4cbq", 3840, 1920, 29.97),
         new SceneVideo("Experience05", "msi5vfpm mse", 1920, 1080, 24.00),
         new SceneVideo("Experience06", "w4vpgzjixui", 3840, 2048, 24.00),
         new SceneVideo("Experience07", "anitkabir360", 3840, 2048, 25.00)
     };
 
-    [MenuItem("VR World Tour/Configure 360 Video Players in 7 Populated Scenes")]
+    [MenuItem("VR World Tour/Configure 360 Video Players in 6 Video Scenes")]
     public static void ConfigureAllExperienceScenes()
     {
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -71,7 +70,7 @@ public static class WorldTour360VideoSceneSetup
             EditorUtility.DisplayDialog(
                 "360 video folder not found",
                 "Unity could not find " + VideoFolder + ".\n\n" +
-                "Make sure all seven mapped MP4 files are inside this folder.",
+                "Make sure the six mapped MP4 files are inside this folder. Experience03 is a Backrooms level and has no video.",
                 "OK");
             return;
         }
@@ -380,7 +379,10 @@ public static class WorldTour360VideoSceneSetup
             }
         }
 
-        SetMaterialFloat(material, "_Exposure", 0.5f); // Reduce over-bright 360 video skyboxes.
+        float exposure = definition.SceneName == "Experience01" || definition.SceneName == "Experience02"
+            ? 0.32f
+            : 0.5f;
+        SetMaterialFloat(material, "_Exposure", exposure);
 
         if (material.HasProperty("_Tint"))
         {

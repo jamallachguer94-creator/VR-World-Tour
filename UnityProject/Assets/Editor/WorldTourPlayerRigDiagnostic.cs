@@ -60,7 +60,7 @@ public static class WorldTourPlayerRigDiagnostic
         report.AppendLine("");
         report.AppendLine("=== 2. GROUNDING / CHARACTER CONTROLLER ===");
 
-        CharacterController character = rig.GetComponent<CharacterController>();
+        UnityEngine.CharacterController character = rig.GetComponent<UnityEngine.CharacterController>();
         if (character == null)
         {
             report.AppendLine("CharacterController on OVRCameraRig: MISSING");

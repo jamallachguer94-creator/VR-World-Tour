@@ -24,3 +24,13 @@ Lecteur vidéo 360° reposant sur Unity `VideoPlayer`, `VideoClip`, `RenderTextu
 - `WorldTourProjectAudit.cs` : contrôle les scènes, les interactions Meta, les références vidéo/audio et les Build Settings.
 
 Ne pas ajouter de VideoPlayer aux expériences qui ne sont pas prévues pour une vidéo.
+
+
+## THE BACKROOMS — Experience03
+
+- `WorldTourBackroomsSetup.cs` (Editor) : remplace l'ancien contenu de la scène 03 par un labyrinthe procédural, sans supprimer le rig Meta XR existant.
+- `BackroomsWatcherLookAt.cs` : entités passives qui restent en place et regardent le joueur.
+- `BackroomsExitInteraction.cs` : affiche BACK près de la porte et retourne au hub avec A sur le contrôleur droit.
+- `BackroomsAmbientHum.cs` : génère une ambiance originale discrète de néons.
+
+La locomotion utilise `WorldTourHubLocomotion` : joystick gauche pour avancer/reculer/strafer, joystick droit pour snap-turning. Les mains et contrôleurs existants restent dans le rig.

@@ -9,12 +9,12 @@ using XRCommonUsages = UnityEngine.XR.CommonUsages;
 /// In desktop Play Mode, left-click teleports toward the centre of the Game view.
 /// </summary>
 [DisallowMultipleComponent]
-[RequireComponent(typeof(CharacterController))]
+[RequireComponent(typeof(UnityEngine.CharacterController))]
 public sealed class WorldTourHubTeleport : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Transform headTransform;
-    [SerializeField] private CharacterController characterController;
+    [SerializeField] private UnityEngine.CharacterController characterController;
 
     [Header("Teleport")]
     [SerializeField, Min(2f)] private float maxTeleportDistance = 26f;
@@ -37,7 +37,7 @@ public sealed class WorldTourHubTeleport : MonoBehaviour
     {
         if (characterController == null)
         {
-            characterController = GetComponent<CharacterController>();
+            characterController = GetComponent<UnityEngine.CharacterController>();
         }
 
         if (headTransform == null)
