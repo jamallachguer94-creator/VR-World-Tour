@@ -13,12 +13,13 @@ using UnityEngine.UI;
 public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 {
     private const string TriangularTripObjectName = "triangular_trip";
-    private const int PortalCopyCount = 3;
+    // The imported Sketchfab asset already contains the animated geometric parts.
+    // Duplicating the entire model creates overlapping nested arches rather than
+    // making its internal animation feel like a passage around the viewer.
     private const float PortalTargetDiameter = 4.2f;
-    private const float PortalSpacing = 2.8f;
     private const float ApproachDistanceBeyondGate = 4.0f;
-    private const float ApproachPhaseSeconds = 1.15f;
-    private const float PassageDistanceBehindPlayer = 5.5f;
+    private const float EnclosureHoldSeconds = 0.45f;
+    private const float PassageDistanceBehindPlayer = 6.0f;
 
     private CanvasGroup canvasGroup;
     private Text destinationLabel;
@@ -257,8 +258,30 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 
     private IEnumerator RunManualPassageTest()
     {
+        Transform previousGate = activatedGate;
+        if (activatedGate == null)
+        {
+            activatedGate = FindBestForwardGate(FindTransitionCamera());
+        }
+
+        if (activatedGate != null)
+        {
+            Debug.Log(
+                "Isolated preview using gate '" + activatedGate.name +
+                "' as its approach reference. No scene will be loaded.",
+                activatedGate);
+        }
+        else
+        {
+            Debug.LogWarning(
+                "No forward-facing destination gate was found for the isolated preview. " +
+                "The passage will use the headset's forward direction as a fallback.",
+                this);
+        }
+
         Debug.Log("Starting isolated Triangular Trip passage preview. No scene will be loaded.", this);
         yield return PlayTriangularTripDeparture(5.208f);
+        activatedGate = previousGate;
         manualPassageTestRunning = false;
         Debug.Log("Isolated Triangular Trip passage preview finished.", this);
     }
@@ -292,8 +315,14 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         cameraStartPosition = transitionCamera.transform.position;
         cameraUp = Vector3.up;
 
-        // Aim the transition along the line from the headset to the gate that
-        // activated this destination. Manual preview falls back to headset forward.
+        // The isolated preview automatically uses the gate most closely aligned
+        // with the headset's forward direction. Production transitions supply the
+        // exact activated gate through SetActivatedGate().
+        if (activatedGate == null)
+        {
+            activatedGate = FindBestForwardGate(transitionCamera);
+        }
+
         Vector3 gateOffset = activatedGate != null
             ? Vector3.ProjectOnPlane(activatedGate.position - cameraStartPosition, Vector3.up)
             : Vector3.zero;
@@ -311,23 +340,52 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         cameraForward = gateOffset.normalized;
         portalRotation = Quaternion.LookRotation(-cameraForward, cameraUp);
 
-        transitionGateDistance = activatedGate != null
-            ? Vector3.Dot(
+        if (activatedGate != null)
+        {
+            float measuredGateDistance = Vector3.Dot(
                 Vector3.ProjectOnPlane(activatedGate.position - cameraStartPosition, Vector3.up),
-                cameraForward)
-            : 1.5f;
+                cameraForward);
 
-        transitionGateDistance = Mathf.Clamp(transitionGateDistance, 0.75f, 3.0f);
+            // Keep the real gate distance. The former 3 m upper clamp caused the
+            // model to start near the player even when the selected gate was much
+            // farther away, removing the visible approach from that gate.
+            transitionGateDistance = measuredGateDistance > 0.75f
+                ? measuredGateDistance
+                : 2.5f;
+        }
+        else
+        {
+            transitionGateDistance = 2.5f;
+        }
+
+        Debug.Log(
+            "Triangular Trip passage direction: " + cameraForward +
+            "; gate distance: " + transitionGateDistance.ToString("F2") +
+            " m; using one original animated model instance.",
+            this);
 
         PrepareCorridorCopies();
 
         float safeDuration = Mathf.Max(0.1f, duration);
-        float approachDuration = Mathf.Min(ApproachPhaseSeconds, safeDuration * 0.35f);
-        float passageDuration = Mathf.Max(0.05f, safeDuration - approachDuration);
-        float passageTravelDistance =
+        float holdDuration = Mathf.Min(EnclosureHoldSeconds, safeDuration * 0.2f);
+        float travelDuration = Mathf.Max(0.05f, safeDuration - holdDuration);
+        float totalTravelDistance =
+            ApproachDistanceBeyondGate +
             transitionGateDistance +
-            (PortalCopyCount - 1) * PortalSpacing +
             PassageDistanceBehindPlayer;
+
+        // Allocate the available travel time in proportion to each real-world
+        // segment. The sequence is: beyond gate -> gate -> player -> behind player.
+        float approachDuration =
+            travelDuration * (ApproachDistanceBeyondGate / totalTravelDistance);
+        float enterPlayerDuration =
+            travelDuration * (transitionGateDistance / totalTravelDistance);
+        float exitPlayerDuration =
+            travelDuration * (PassageDistanceBehindPlayer / totalTravelDistance);
+
+        float approachEnd = approachDuration;
+        float enterPlayerEnd = approachEnd + enterPlayerDuration;
+        float enclosureEnd = enterPlayerEnd + holdDuration;
 
         float elapsed = 0f;
 
@@ -339,34 +397,58 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         {
             elapsed += Time.unscaledDeltaTime;
 
-            // Phase 1: the animated layers emerge from beyond the selected gate
-            // and converge on its plane. The lead layer reaches the gate first.
-            float approachT = Mathf.Clamp01(elapsed / approachDuration);
-            float approachEase = Mathf.SmoothStep(0f, 1f, approachT);
+            float currentDistance;
 
-            // Phase 2: the complete sequence travels from the gate, through the
-            // viewer's position, and beyond them. The headset itself never moves.
-            float passageT = Mathf.Clamp01((elapsed - approachDuration) / passageDuration);
-            float passageEase = Mathf.SmoothStep(0f, 1f, passageT);
-
-            float approachMovement = ApproachDistanceBeyondGate * approachEase;
-            float passageMovement = passageTravelDistance * passageEase;
+            if (elapsed <= approachEnd)
+            {
+                // Phase 1: the original animated structure moves from beyond the
+                // selected gate onto the gate plane.
+                float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, approachDuration));
+                float eased = Mathf.SmoothStep(0f, 1f, t);
+                currentDistance = transitionGateDistance +
+                                  ApproachDistanceBeyondGate * (1f - eased);
+            }
+            else if (elapsed <= enterPlayerEnd)
+            {
+                // Phase 2: the structure advances from the gate plane to the
+                // tracked headset position. Its internal Sketchfab animation
+                // continues playing while the viewer enters the geometry.
+                float t = Mathf.Clamp01(
+                    (elapsed - approachEnd) / Mathf.Max(0.01f, enterPlayerDuration));
+                float eased = Mathf.SmoothStep(0f, 1f, t);
+                currentDistance = transitionGateDistance * (1f - eased);
+            }
+            else if (elapsed <= enclosureEnd)
+            {
+                // Phase 3: hold the animated geometry around the player briefly.
+                // The headset remains free to track and rotate normally.
+                currentDistance = 0f;
+            }
+            else
+            {
+                // Phase 4: continue beyond the headset and clear behind the player.
+                float t = Mathf.Clamp01(
+                    (elapsed - enclosureEnd) / Mathf.Max(0.01f, exitPlayerDuration));
+                float eased = Mathf.SmoothStep(0f, 1f, t);
+                currentDistance = -PassageDistanceBehindPlayer * eased;
+            }
 
             for (int i = 0; i < corridorCopies.Count; i++)
             {
                 GameObject portal = corridorCopies[i];
-                if (portal == null)
+                if (portal != null)
                 {
-                    continue;
+                    PositionPortalCenter(portal.transform, currentDistance);
                 }
-
-                float startDistance = GetPortalStartDistance(i);
-                float currentDistance = startDistance - approachMovement - passageMovement;
-                PositionPortalCenter(portal.transform, currentDistance);
             }
 
-            // Keep the hub visible while the animated layers arrive and pass.
-            canvasGroup.alpha = Mathf.Lerp(0f, 0.08f, Mathf.SmoothStep(0f, 1f, elapsed / safeDuration));
+            // Keep the hub subtly visible until the geometry clears; the router
+            // then performs the full fade to black and loads the destination.
+            canvasGroup.alpha = Mathf.Lerp(
+                0f,
+                0.08f,
+                Mathf.SmoothStep(0f, 1f, elapsed / safeDuration));
+
             yield return null;
         }
 
@@ -379,47 +461,41 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         HideCorridorCopies();
         corridorCopies.Clear();
 
-        for (int i = 0; i < PortalCopyCount; i++)
+        // Reuse the single imported Sketchfab model. Its hierarchy already
+        // contains the animated geometric elements; duplicating the whole asset
+        // produces overlapping copies and unnecessary renderer/draw-call cost.
+        GameObject portalObject = triangularTripRoot.gameObject;
+        portalObject.name = "WorldTour_TriangularTrip_Portal";
+        portalObject.transform.SetParent(transform, true);
+        portalObject.transform.localScale = triangularTripBaseScale;
+
+        Animator animator = portalObject.GetComponentInChildren<Animator>(true);
+        if (animator == null || animator.runtimeAnimatorController == null)
         {
-            GameObject portalObject = i == 0
-                ? triangularTripRoot.gameObject
-                : Instantiate(triangularTripRoot.gameObject, transform);
-
-            portalObject.name = "WorldTour_TriangularTrip_Portal_" + (i + 1);
-            portalObject.transform.SetParent(transform, true);
-            portalObject.transform.localScale = triangularTripBaseScale;
-
-            Animator animator = portalObject.GetComponentInChildren<Animator>(true);
-            if (animator == null || animator.runtimeAnimatorController == null)
-            {
-                Debug.LogError("A Triangular Trip corridor copy has no configured Animator Controller.", portalObject);
-                portalObject.SetActive(false);
-                continue;
-            }
-
-            animator.enabled = true;
-            animator.applyRootMotion = false;
-            animator.updateMode = AnimatorUpdateMode.UnscaledTime;
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            animator.speed = 1f;
-
-            portalObject.SetActive(true);
-
-            animator.Rebind();
-            animator.Play(Animator.StringToHash("Base Layer.TriangularTrip"), 0, 0f);
-            animator.Update(0f);
-
-            PositionPortalCenter(portalObject.transform, GetPortalStartDistance(i));
-
-            corridorCopies.Add(portalObject);
+            Debug.LogError(
+                "The Triangular Trip model has no configured Animator Controller.",
+                portalObject);
+            portalObject.SetActive(false);
+            return;
         }
-    }
 
-    private float GetPortalStartDistance(int index)
-    {
-        return transitionGateDistance +
-               ApproachDistanceBeyondGate +
-               (PortalCopyCount - 1 - index) * PortalSpacing;
+        animator.enabled = true;
+        animator.applyRootMotion = false;
+        animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+        animator.speed = 1f;
+
+        portalObject.SetActive(true);
+
+        animator.Rebind();
+        animator.Play(Animator.StringToHash("Base Layer.TriangularTrip"), 0, 0f);
+        animator.Update(0f);
+
+        PositionPortalCenter(
+            portalObject.transform,
+            transitionGateDistance + ApproachDistanceBeyondGate);
+
+        corridorCopies.Add(portalObject);
     }
 
     private void PositionPortalCenter(Transform portal, float distance)
@@ -427,7 +503,12 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         portal.rotation = portalRotation;
         portal.localScale = triangularTripBaseScale;
 
-        Vector3 targetCenter = cameraStartPosition + cameraForward * distance;
+        // Re-centre against the live tracked camera position so normal head
+        // translation does not leave the passage behind the viewer.
+        Vector3 liveCameraPosition = transitionCamera != null
+            ? transitionCamera.transform.position
+            : cameraStartPosition;
+        Vector3 targetCenter = liveCameraPosition + cameraForward * distance;
         Vector3 scaledLocalCenterOffset = Vector3.Scale(
             modelCenterOffsetLocal,
             triangularTripBaseScale);
@@ -493,6 +574,65 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 
         canvasGroup.blocksRaycasts = false;
         canvasGroup.interactable = false;
+    }
+
+    private static Transform FindBestForwardGate(Camera camera)
+    {
+        if (camera == null)
+        {
+            return null;
+        }
+
+        Vector3 cameraForward = Vector3.ProjectOnPlane(
+            camera.transform.forward,
+            Vector3.up).normalized;
+
+        if (cameraForward.sqrMagnitude < 0.01f)
+        {
+            return null;
+        }
+
+        WorldTourPortalButton[] portalButtons =
+            FindObjectsByType<WorldTourPortalButton>(FindObjectsSortMode.None);
+
+        Transform bestGate = null;
+        float bestAlignment = 0.35f;
+        float bestDistance = float.MaxValue;
+
+        for (int i = 0; i < portalButtons.Length; i++)
+        {
+            WorldTourPortalButton button = portalButtons[i];
+            if (button == null || button.portalVisual == null)
+            {
+                continue;
+            }
+
+            Transform candidate = button.portalVisual.transform;
+            Vector3 offset = Vector3.ProjectOnPlane(
+                candidate.position - camera.transform.position,
+                Vector3.up);
+
+            float distance = offset.magnitude;
+            if (distance < 0.1f)
+            {
+                continue;
+            }
+
+            float alignment = Vector3.Dot(cameraForward, offset / distance);
+            bool moreAligned = alignment > bestAlignment + 0.015f;
+            bool equallyAlignedButCloser =
+                Mathf.Abs(alignment - bestAlignment) <= 0.015f &&
+                distance < bestDistance;
+
+            if (moreAligned || equallyAlignedButCloser)
+            {
+                bestAlignment = alignment;
+                bestDistance = distance;
+                bestGate = candidate;
+            }
+        }
+
+        return bestGate;
     }
 
     private static Camera FindTransitionCamera()
