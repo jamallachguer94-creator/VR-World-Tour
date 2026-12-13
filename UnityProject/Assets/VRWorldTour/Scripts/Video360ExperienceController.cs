@@ -34,8 +34,9 @@ public sealed class Video360ExperienceController : MonoBehaviour
     public bool IsVideoPlaying => videoPlayer != null && videoPlayer.isPlaying
 
     public bool CanPrepare =>
-        enabled &&
+        isActiveAndEnabled &&
         videoPlayer != null &&
+        videoPlayer.isActiveAndEnabled &&
         videoClip != null &&
         videoTexture != null &&
         panoramicSkyboxMaterial != null;
