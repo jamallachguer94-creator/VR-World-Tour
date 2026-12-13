@@ -208,9 +208,10 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             ? Vector3.ProjectOnPlane(activatedGate.position - cameraStartPosition, Vector3.up)
             : Vector3.zero;
 
-        if (gateOffset.sqrMagnitude < 0.01f ||
-            Vector3.Dot(gateOffset.normalized, Vector3.ProjectOnPlane(
-                transitionCamera.transform.forward, Vector3.up).normalized) < -0.1f)
+        // In production, always honor the exact gate that was activated,
+        // even when the player is looking away from it. Manual preview already
+        // selects a forward-facing gate before reaching this method.
+        if (gateOffset.sqrMagnitude < 0.01f)
         {
             gateOffset = Vector3.ProjectOnPlane(transitionCamera.transform.forward, Vector3.up);
         }

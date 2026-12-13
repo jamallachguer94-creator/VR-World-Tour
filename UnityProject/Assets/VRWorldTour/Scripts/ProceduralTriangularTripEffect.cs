@@ -125,6 +125,7 @@ public sealed class ProceduralTriangularTripEffect : MonoBehaviour
     private void BuildGeometry()
     {
         ReleaseOwnedAssets();
+        frames.Clear();
 
         sharedFrameMesh = CreateTriangularLatticeMesh();
         primaryMaterial = CreateMaterial(
