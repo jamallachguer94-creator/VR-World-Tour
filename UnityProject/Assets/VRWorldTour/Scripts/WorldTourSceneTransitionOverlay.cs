@@ -435,9 +435,9 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     }
 
     /// <summary>
-    /// Forms a colourful rotating tunnel just beyond the selected gate, then
-    /// sweeps the tunnel through the player's starting position and fully behind
-    /// them. The headset remains under normal XR tracking throughout.
+    /// Forms a colourful rotating tunnel already centered around the player's
+    /// starting viewpoint. The effect stays there until the destination video is
+    /// ready, then disappears before the destination is revealed.
     /// </summary>
     public IEnumerator PlayPsychedelicGatePassage(float duration)
     {
