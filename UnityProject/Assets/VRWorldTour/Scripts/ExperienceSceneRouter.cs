@@ -8,7 +8,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
     private const int RequiredExperienceCount = 7;
     private const float MinimumTransitionSeconds = 5f;
     private const float FadeDurationSeconds = 0.95f;
-    private const float TriangularTripDepartureSeconds = 5.2f;
+    private const float PsychedelicPassageSeconds = 6.2f;
     private const float VideoPrepareTimeoutSeconds = 45f;
 
     public static ExperienceSceneRouter Instance { get; private set; }
@@ -155,9 +155,9 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         transitionOverlay.SetDestination(displayName);
         transitionOverlay.SetActivatedGate(activatedGate);
 
-        // First the animated layers approach the selected gate. They then form
-        // a passage that travels around the headset before the screen fades to black.
-        yield return transitionOverlay.PlayTriangularTripDeparture(TriangularTripDepartureSeconds);
+        // A colourful vortex forms just beyond the selected gate, sweeps through
+        // the viewer, and clears behind them before the screen fades to black.
+        yield return transitionOverlay.PlayPsychedelicGatePassage(PsychedelicPassageSeconds);
         transitionOverlay.SetActivatedGate(null);
         yield return transitionOverlay.FadeToBlack(FadeDurationSeconds);
 
