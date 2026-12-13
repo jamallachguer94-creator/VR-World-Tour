@@ -10,7 +10,7 @@ using UnityEngine.UI;
 public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 {
     private const float DefaultGateDistance = 2.5f;
-    private const float PreviewDurationSeconds = 6.2f;
+    private const float PreviewDurationSeconds = 6.8f;
 
     private CanvasGroup canvasGroup;
     private Text destinationLabel;
