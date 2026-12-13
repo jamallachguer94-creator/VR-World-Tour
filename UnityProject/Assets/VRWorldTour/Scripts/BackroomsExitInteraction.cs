@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.InputSystem;
+using XRInputDevice = UnityEngine.XR.InputDevice;
 
 /// <summary>Shows BACK near the exit; A on the right controller returns to the hub.</summary>
 [DisallowMultipleComponent]
@@ -11,7 +12,7 @@ public sealed class BackroomsExitInteraction : MonoBehaviour
     [SerializeField] private Transform promptRoot;
     [SerializeField, Min(0.5f)] private float activationDistance = 3.1f;
 
-    private InputDevice rightController;
+    private XRInputDevice rightController;
     private bool previousPressed;
 
     private void Awake()
