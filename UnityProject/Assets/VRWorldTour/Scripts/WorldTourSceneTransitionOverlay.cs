@@ -21,6 +21,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     private bool manualPassageTestRunning;
     private bool blackEnvironmentActive;
     private bool sceneLoadedSubscribed;
+    private int blackEnvironmentSceneHandle = -1;
 
     private readonly List<Renderer> hiddenSceneRenderers = new List<Renderer>();
     private readonly List<bool> rendererEnabledStates = new List<bool>();
@@ -328,12 +329,14 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 
     private void ApplyBlackEnvironmentToScene(Scene scene)
     {
-        RestoreHiddenSceneObjects();
-
-        if (!scene.IsValid() || !scene.isLoaded)
+        if (!scene.IsValid() || !scene.isLoaded ||
+            blackEnvironmentSceneHandle == scene.handle)
         {
             return;
         }
+
+        RestoreHiddenSceneObjects();
+        blackEnvironmentSceneHandle = scene.handle;
 
         GameObject[] roots = scene.GetRootGameObjects();
         for (int i = 0; i < roots.Length; i++)
@@ -418,6 +421,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         blackedSceneCameras.Clear();
         cameraClearFlags.Clear();
         cameraBackgroundColors.Clear();
+        blackEnvironmentSceneHandle = -1;
     }
 
     /// <summary>
