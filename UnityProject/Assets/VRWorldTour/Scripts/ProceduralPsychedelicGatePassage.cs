@@ -39,7 +39,8 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         Vector3 viewerStartPosition,
         Vector3 direction,
         float gateDistance,
-        float duration)
+        float duration,
+        System.Func<bool> videoReadyToReveal)
     {
         if (direction.sqrMagnitude < 0.001f)
         {
@@ -75,24 +76,60 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         float tunnelLength = (RingCount - 1) * RingSpacing;
         float totalTravelDistance = firstRingDistance + tunnelLength + ExitClearance;
 
+        // Hold the tunnel around the player, not behind them, until the destination
+        // decoder has prepared and rendered its first 360-degree frame.
+        const float HoldProgress = 0.38f;
+        float exitRevealSeconds = Mathf.Clamp(duration * 0.20f, 1.1f, 1.65f);
+        float elapsed = 0f;
+        float heldExitElapsed = 0f;
+        bool isHoldingForVideo = false;
+
         Debug.Log(
-            "Psychedelic Gate Passage: igniting a layered portal halo at the selected gate, " +
-            "unfolding a " + RingCount + "-ring vortex with 20 spiral rails and 8 rainbow hues, " +
-            "then sweeping the tunnel completely through and behind the viewer.",
+            "Psychedelic Gate Passage: the vortex will remain wrapped around the viewer " +
+            "until the destination video is prepared, playing, and has produced its first frame.",
             this);
 
-        float elapsed = 0f;
-
-        while (elapsed < duration)
+        while (true)
         {
-            elapsed += Time.unscaledDeltaTime;
+            float deltaTime = Time.unscaledDeltaTime;
+            elapsed += deltaTime;
 
-            float t = Mathf.Clamp01(elapsed / duration);
+            float scheduledProgress = Mathf.Clamp01(elapsed / duration);
+            float t;
+
+            if (!isHoldingForVideo)
+            {
+                if (videoReadyToReveal != null &&
+                    scheduledProgress >= HoldProgress &&
+                    !videoReadyToReveal())
+                {
+                    isHoldingForVideo = true;
+                    t = HoldProgress;
+                    Debug.Log(
+                        "Psychedelic Gate Passage is holding around the player while the 360 video prepares.",
+                        this);
+                }
+                else
+                {
+                    t = scheduledProgress;
+                }
+            }
+            else if (videoReadyToReveal())
+            {
+                heldExitElapsed += deltaTime;
+                t = Mathf.Lerp(
+                    HoldProgress,
+                    1f,
+                    Mathf.Clamp01(heldExitElapsed / exitRevealSeconds));
+            }
+            else
+            {
+                t = HoldProgress;
+            }
+
             float ignition = Mathf.Clamp01(t / GateIgnitionFraction);
             float deployment = EaseOutCubic(ignition);
 
-            // Keep the portal at the gate briefly so the player sees it form
-            // before the tunnel accelerates through their position.
             float travelT = Mathf.Clamp01(
                 (t - GateIgnitionFraction) / (1f - GateIgnitionFraction));
             float travelled = totalTravelDistance * EaseInOutCubic(travelT);
@@ -179,12 +216,26 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
             }
 
             AnimatePalette(elapsed);
+
+            bool canFinish = videoReadyToReveal == null || videoReadyToReveal();
+            if (canFinish && t >= 1f)
+            {
+                break;
+            }
+
+            // When no video gate is supplied (isolated editor preview), preserve
+            // the fixed-duration behaviour.
+            if (videoReadyToReveal == null && elapsed >= duration)
+            {
+                break;
+            }
+
             yield return null;
         }
 
         transform.localScale = Vector3.one;
         Debug.Log(
-            "Psychedelic Gate Passage cleared behind the viewer. The destination video scene can now be revealed.",
+            "Psychedelic Gate Passage cleared behind the viewer after the destination video was ready.",
             this);
     }
 
