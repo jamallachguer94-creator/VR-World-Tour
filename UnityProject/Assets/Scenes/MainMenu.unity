@@ -1203,7 +1203,7 @@ MonoBehaviour:
   informationHintRenderer: {fileID: 1951242262}
   informationFadeDuration: 0.24
   autoEnterOnProximity: 1
-  autoEnterDistance: 1.45
+  autoEnterDistance: 2.4
   autoEnterVerticalRange: 2.4
 --- !u!114 &85219804
 MonoBehaviour:
@@ -8540,7 +8540,7 @@ MonoBehaviour:
   informationHintRenderer: {fileID: 278517251}
   informationFadeDuration: 0.24
   autoEnterOnProximity: 1
-  autoEnterDistance: 1.45
+  autoEnterDistance: 2.4
   autoEnterVerticalRange: 2.4
 --- !u!114 &689027041
 MonoBehaviour:
@@ -10192,7 +10192,7 @@ MonoBehaviour:
   informationHintRenderer: {fileID: 1069776057}
   informationFadeDuration: 0.24
   autoEnterOnProximity: 1
-  autoEnterDistance: 1.45
+  autoEnterDistance: 2.4
   autoEnterVerticalRange: 2.4
 --- !u!114 &808827725
 MonoBehaviour:
@@ -11492,7 +11492,7 @@ MonoBehaviour:
   informationHintRenderer: {fileID: 2006097996}
   informationFadeDuration: 0.24
   autoEnterOnProximity: 1
-  autoEnterDistance: 1.45
+  autoEnterDistance: 2.4
   autoEnterVerticalRange: 2.4
 --- !u!114 &889312316
 MonoBehaviour:
@@ -12330,7 +12330,7 @@ MonoBehaviour:
   informationHintRenderer: {fileID: 550906834}
   informationFadeDuration: 0.24
   autoEnterOnProximity: 1
-  autoEnterDistance: 1.45
+  autoEnterDistance: 2.4
   autoEnterVerticalRange: 2.4
 --- !u!114 &943621221
 MonoBehaviour:
@@ -18962,7 +18962,7 @@ MonoBehaviour:
   informationHintRenderer: {fileID: 677007131}
   informationFadeDuration: 0.24
   autoEnterOnProximity: 1
-  autoEnterDistance: 1.45
+  autoEnterDistance: 2.4
   autoEnterVerticalRange: 2.4
 --- !u!114 &1209995945
 MonoBehaviour:
@@ -30852,7 +30852,7 @@ MonoBehaviour:
   informationHintRenderer: {fileID: 1184802976}
   informationFadeDuration: 0.24
   autoEnterOnProximity: 1
-  autoEnterDistance: 1.45
+  autoEnterDistance: 2.4
   autoEnterVerticalRange: 2.4
 --- !u!114 &2032935394
 MonoBehaviour:
