@@ -54,6 +54,10 @@ public static class WorldTourBackroomsSetup
 
         try
         {
+            // Import and validate all three real models before deleting any existing scene content.
+            AssetDatabase.Refresh();
+            ValidateWatcherAssets();
+
             ClearOldContent(scene, rig, router);
             RemoveOldReturnHud(head);
             ConfigureRig(rig, head);
@@ -78,7 +82,8 @@ public static class WorldTourBackroomsSetup
                 "• 7 × 7 procedural maze with interconnected rooms\n" +
                 "• Seated first-person controller movement and snap turning\n" +
                 "• Existing Meta XR rig and controller/hand visuals preserved\n" +
-                "• Three passive watchers that only look at the player\n" +
+                "• Three imported Backrooms monsters (Library Entity, Bacteria, Smiler)\n" +
+                "• Monsters stay passive and turn to observe the player\n" +
                 "• Original procedural fluorescent hum\n" +
                 "• Exit prompt: press A on the right controller to return to the hub\n\n" +
                 "Editor preview: WASD, hold right mouse button to look, E near the exit.\n" +
@@ -172,8 +177,6 @@ public static class WorldTourBackroomsSetup
         Material carpet = MaterialAsset("Backrooms_Carpet", new Color(0.29f, 0.25f, 0.15f, 1f), false);
         Material ceiling = MaterialAsset("Backrooms_Ceiling", new Color(0.60f, 0.57f, 0.43f, 1f), false);
         Material lamp = MaterialAsset("Backrooms_Fluorescent", new Color(0.94f, 0.91f, 0.70f, 1f), true);
-        Material dark = MaterialAsset("Backrooms_Entity", new Color(0.035f, 0.034f, 0.032f, 1f), false);
-        Material eyes = MaterialAsset("Backrooms_Entity_Eyes", new Color(0.55f, 0.43f, 0.22f, 1f), true);
         Material wood = MaterialAsset("Backrooms_Old_Wood", new Color(0.28f, 0.20f, 0.12f, 1f), false);
         Material door = MaterialAsset("Backrooms_Exit_Door", new Color(0.25f, 0.29f, 0.20f, 1f), false);
         Material prompt = MaterialAsset("Backrooms_Prompt", new Color(0.025f, 0.035f, 0.025f, 0.98f), true);
@@ -193,7 +196,7 @@ public static class WorldTourBackroomsSetup
         BuildWalls(level.transform, east, north, wall, trim);
         BuildLights(level.transform, lamp);
         BuildRoomProps(level.transform, wood, trim);
-        BuildWatchers(level.transform, route, dark, eyes, head.transform);
+        BuildWatchers(level.transform, route, head.transform);
         BuildExit(level.transform, rig, head.transform, door, trim, prompt);
     }
 
@@ -369,59 +372,134 @@ public static class WorldTourBackroomsSetup
             new Vector3(0.62f, 0.64f, 0.62f), trim, true);
     }
 
-    private static void BuildWatchers(Transform root, List<Vector2Int> route,
-        Material body, Material eyes, Transform target)
+    private const float WatcherTargetHeight = 2.25f;
+
+    private static readonly string[] WatcherAssetPaths =
     {
-        int[] indices = {
-            Mathf.Clamp(route.Count / 4, 2, route.Count - 2),
-            Mathf.Clamp(route.Count / 2, 2, route.Count - 2),
-            Mathf.Clamp((route.Count * 3) / 4, 2, route.Count - 2)
+        "Assets/VRWorldTour/Monsters/Imported/backrooms_liblary_entity.glb",
+        "Assets/VRWorldTour/Monsters/Imported/bacteria-kane-pixels-backrooms/source/Bacteria.fbx",
+        "Assets/VRWorldTour/Monsters/Imported/smiler-backrooms/source/Zombie Scream.fbx"
+    };
+
+    private static readonly string[] WatcherNames =
+    {
+        "Backrooms_Library_Entity",
+        "Backrooms_Bacteria",
+        "Backrooms_Smiler"
+    };
+
+    private static void ValidateWatcherAssets()
+    {
+        for (int i = 0; i < WatcherAssetPaths.Length; i++)
+        {
+            string assetPath = WatcherAssetPaths[i];
+            if (!System.IO.File.Exists(assetPath))
+                throw new InvalidOperationException("Required monster model is missing: " + assetPath);
+
+            AssetDatabase.ImportAsset(assetPath, ImportAssetOptions.ForceUpdate);
+            if (LoadImportedModel(assetPath) == null)
+            {
+                throw new InvalidOperationException(
+                    "Unity could not import a GameObject from: " + assetPath +
+                    ". Check the glTFast/FBX importer and the Unity Console. " +
+                    "The existing scene content has not been deleted.");
+            }
+        }
+    }
+
+    private static GameObject LoadImportedModel(string assetPath)
+    {
+        GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+        if (model != null) return model;
+
+        // Some model importers expose the root GameObject as a sub-asset instead of the main asset.
+        return AssetDatabase.LoadAllAssetsAtPath(assetPath)
+            .OfType<GameObject>()
+            .OrderByDescending(item => item.transform.childCount)
+            .FirstOrDefault();
+    }
+
+    private static void BuildWatchers(Transform root, List<Vector2Int> route, Transform target)
+    {
+        if (route == null || route.Count < 4)
+            throw new InvalidOperationException("The generated maze route is too short for monster placement.");
+
+        int[] indices =
+        {
+            Mathf.Clamp(route.Count / 4, 1, route.Count - 2),
+            Mathf.Clamp(route.Count / 2, 1, route.Count - 2),
+            Mathf.Clamp((route.Count * 3) / 4, 1, route.Count - 2)
         };
-        for (int i = 0; i < indices.Length; i++)
+
+        for (int i = 0; i < WatcherAssetPaths.Length; i++)
         {
             Vector2Int cell = route[indices[i]];
             Vector3 position = CellCenter(cell.x, cell.y) +
                                new Vector3(i % 2 == 0 ? -1.25f : 1.25f, 0f, 0.25f);
-            BuildWatcher(root, "Backrooms_Watcher_" + (i + 1), position, body, eyes, target);
+            BuildImportedWatcher(root, WatcherNames[i], WatcherAssetPaths[i], position, target);
         }
     }
 
-    private static void BuildWatcher(Transform root, string name, Vector3 position,
-        Material body, Material eyes, Transform target)
+    private static void BuildImportedWatcher(Transform root, string name, string assetPath,
+        Vector3 position, Transform target)
     {
+        GameObject source = LoadImportedModel(assetPath);
+        if (source == null)
+            throw new InvalidOperationException("Monster model stopped importing: " + assetPath);
+
         GameObject watcher = new GameObject(name);
         watcher.transform.SetParent(root, false);
         watcher.transform.localPosition = position;
+        Undo.RegisterCreatedObjectUndo(watcher, "Create imported Backrooms monster");
 
-        Primitive(watcher.transform, "Torso", PrimitiveType.Capsule,
-            new Vector3(0f, 1.08f, 0f), new Vector3(0.34f, 0.62f, 0.25f), body);
-        Primitive(watcher.transform, "Leg_Left", PrimitiveType.Capsule,
-            new Vector3(-0.14f, 0.42f, 0f), new Vector3(0.13f, 0.42f, 0.13f), body);
-        Primitive(watcher.transform, "Leg_Right", PrimitiveType.Capsule,
-            new Vector3(0.14f, 0.42f, 0f), new Vector3(0.13f, 0.42f, 0.13f), body);
-        GameObject armL = Primitive(watcher.transform, "Arm_Left", PrimitiveType.Capsule,
-            new Vector3(-0.39f, 1.13f, 0f), new Vector3(0.11f, 0.54f, 0.11f), body);
-        armL.transform.localRotation = Quaternion.Euler(0f, 0f, -7f);
-        GameObject armR = Primitive(watcher.transform, "Arm_Right", PrimitiveType.Capsule,
-            new Vector3(0.39f, 1.13f, 0f), new Vector3(0.11f, 0.54f, 0.11f), body);
-        armR.transform.localRotation = Quaternion.Euler(0f, 0f, 7f);
+        GameObject visual = PrefabUtility.InstantiatePrefab(source, root.gameObject.scene) as GameObject;
+        if (visual == null) visual = UnityEngine.Object.Instantiate(source);
+        if (visual == null)
+            throw new InvalidOperationException("Could not instantiate monster model: " + assetPath);
 
-        GameObject pivot = new GameObject("Head_Pivot");
-        pivot.transform.SetParent(watcher.transform, false);
-        pivot.transform.localPosition = new Vector3(0f, 1.95f, 0f);
-        Primitive(pivot.transform, "Head", PrimitiveType.Sphere, Vector3.zero,
-            new Vector3(0.36f, 0.40f, 0.34f), body);
-        Primitive(pivot.transform, "Eye_Left", PrimitiveType.Sphere,
-            new Vector3(-0.085f, 0.035f, 0.155f), new Vector3(0.055f, 0.055f, 0.035f), eyes);
-        Primitive(pivot.transform, "Eye_Right", PrimitiveType.Sphere,
-            new Vector3(0.085f, 0.035f, 0.155f), new Vector3(0.055f, 0.055f, 0.035f), eyes);
+        visual.name = name + "_Visual";
+        visual.transform.SetParent(watcher.transform, false);
+        visual.transform.localPosition = Vector3.zero;
+        visual.transform.localRotation = Quaternion.identity;
+
+        Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true)
+            .Where(item => item != null)
+            .ToArray();
+        if (renderers.Length == 0)
+            throw new InvalidOperationException("Monster model has no renderers: " + assetPath);
+
+        foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true))
+            if (collider != null) collider.enabled = false;
+
+        Bounds bounds = GetCombinedRendererBounds(renderers);
+        if (bounds.size.y < 0.01f)
+            throw new InvalidOperationException("Monster model has invalid dimensions: " + assetPath);
+
+        // Fit every imported model to a consistent human-scale height without changing its mesh.
+        float fitScale = WatcherTargetHeight / bounds.size.y;
+        visual.transform.localScale = visual.transform.localScale * fitScale;
+
+        bounds = GetCombinedRendererBounds(renderers);
+        Vector3 correction = watcher.transform.position - bounds.center;
+        correction.y = watcher.transform.position.y - bounds.min.y;
+        visual.transform.position += correction;
 
         BackroomsWatcherLookAt look = Undo.AddComponent<BackroomsWatcherLookAt>(watcher);
-        SerializedObject so = new SerializedObject(look);
-        so.FindProperty("headPivot").objectReferenceValue = pivot.transform;
-        so.FindProperty("target").objectReferenceValue = target;
-        so.ApplyModifiedPropertiesWithoutUndo();
+        SerializedObject serialized = new SerializedObject(look);
+        serialized.FindProperty("headPivot").objectReferenceValue = null;
+        serialized.FindProperty("target").objectReferenceValue = target;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(look);
+
+        Undo.RegisterCreatedObjectUndo(visual, "Place imported Backrooms monster");
+    }
+
+    private static Bounds GetCombinedRendererBounds(Renderer[] renderers)
+    {
+        Bounds combined = renderers[0].bounds;
+        for (int i = 1; i < renderers.Length; i++)
+            combined.Encapsulate(renderers[i].bounds);
+        return combined;
     }
 
     private static void BuildExit(Transform root, Transform rig, Transform head,
