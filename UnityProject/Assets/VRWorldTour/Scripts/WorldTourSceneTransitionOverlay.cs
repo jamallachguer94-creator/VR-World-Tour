@@ -13,6 +13,8 @@ using UnityEngine.UI;
 public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 {
     private const string TriangularTripObjectName = "triangular_trip";
+    private const float ExpectedTransitionClipLength = 5.208f;
+    private const float TransitionClipLengthTolerance = 0.15f;
     // The imported Sketchfab asset already contains the animated geometric parts.
     // Duplicating the entire model creates overlapping nested arches rather than
     // making its internal animation feel like a passage around the viewer.
@@ -41,6 +43,10 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     private float transitionGateDistance = 1.5f;
 
     public bool HasTriangularTrip => triangularTripRoot != null && triangularTripConfigured;
+
+    // Prevent proximity-based gate entry from launching a real scene transition
+    // while the isolated visual preview is running.
+    public static bool IsManualPassagePreviewActive { get; private set; }
 
     public void Initialize()
     {
@@ -175,25 +181,47 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         triangularTripRoot.gameObject.SetActive(false);
 
         Animator animator = triangularTripRoot.GetComponentInChildren<Animator>(true);
-        triangularTripConfigured = animator != null &&
-                                   animator.runtimeAnimatorController != null &&
-                                   animator.runtimeAnimatorController.animationClips != null &&
-                                   animator.runtimeAnimatorController.animationClips.Length > 0;
+        AnimationClip[] controllerClips =
+            animator != null && animator.runtimeAnimatorController != null
+                ? animator.runtimeAnimatorController.animationClips
+                : null;
+
+        AnimationClip preparedClip = controllerClips != null
+            ? System.Array.Find(
+                controllerClips,
+                clip => clip != null &&
+                        Mathf.Abs(clip.length - ExpectedTransitionClipLength) <=
+                        TransitionClipLengthTolerance)
+            : null;
+
+        triangularTripConfigured = preparedClip != null;
 
         if (!triangularTripConfigured)
         {
+            string foundDurations = controllerClips == null || controllerClips.Length == 0
+                ? "<no controller clips>"
+                : string.Join(
+                    ", ",
+                    System.Array.ConvertAll(
+                        controllerClips,
+                        clip => clip != null
+                            ? clip.name + " (" + clip.length.ToString("F2") + " s)"
+                            : "<null>"));
+
             Debug.LogError(
-                "The Triangular Trip model was found, but its original Sketchfab animation is not configured. " +
-                "Run VR World Tour > Prepare Triangular Trip Animation (Sketchfab) once in the Unity Editor, " +
-                "then save MainMenu.",
-                modelObject);
+                "Triangular Trip is not ready: the Animator Controller must reference the trimmed " +
+                "Sketchfab transition clip of approximately " +
+                ExpectedTransitionClipLength.ToString("F3") + " seconds. " +
+                "Controller currently exposes: " + foundDurations + ". " +
+                "Open MainMenu and run VR World Tour > Prepare Triangular Trip Animation (Sketchfab), " +
+                "then save the scene before testing again.",
+                animator != null ? animator : modelObject);
             return;
         }
 
         Debug.Log(
-            "Triangular Trip ready. Original animation: " +
-            animator.runtimeAnimatorController.animationClips[0].name +
-            " (" + animator.runtimeAnimatorController.animationClips[0].length.ToString("F2") + " seconds).",
+            "Triangular Trip ready. Prepared animation: " +
+            preparedClip.name + " (" + preparedClip.length.ToString("F2") + " seconds).",
             animator);
     }
 
@@ -253,6 +281,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         }
 
         manualPassageTestRunning = true;
+        IsManualPassagePreviewActive = true;
         StartCoroutine(RunManualPassageTest());
     }
 
@@ -283,6 +312,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         yield return PlayTriangularTripDeparture(5.208f);
         activatedGate = previousGate;
         manualPassageTestRunning = false;
+        IsManualPassagePreviewActive = false;
         Debug.Log("Isolated Triangular Trip passage preview finished.", this);
     }
 
@@ -675,6 +705,11 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     private void OnDestroy()
     {
         SceneManager.sceneLoaded -= HandleTransitionSceneLoaded;
+        if (manualPassageTestRunning)
+        {
+            manualPassageTestRunning = false;
+            IsManualPassagePreviewActive = false;
+        }
         HideCorridorCopies();
     }
 
