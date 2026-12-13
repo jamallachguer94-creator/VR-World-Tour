@@ -72,9 +72,10 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
             right = Vector3.right;
         }
 
-        float firstRingDistance = gateDistance + StartClearance;
         float tunnelLength = (RingCount - 1) * RingSpacing;
-        float totalTravelDistance = firstRingDistance + tunnelLength + ExitClearance;
+        // Begin with the full tunnel already surrounding the viewer. Its center
+        // is aligned with the XR camera position, so there is no distant approach.
+        float totalTravelDistance = tunnelLength * 0.5f + ExitClearance;
 
         // Hold the tunnel around the player, not behind them, until the destination
         // decoder has prepared and rendered its first 360-degree frame.
@@ -134,27 +135,19 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
                 (t - GateIgnitionFraction) / (1f - GateIgnitionFraction));
             float travelled = totalTravelDistance * EaseInOutCubic(travelT);
 
-            float tunnelRoll = elapsed * 232f;
-            float yawWobble = Mathf.Sin(elapsed * 2.25f) * 24f;
-            float pitchWobble = Mathf.Cos(elapsed * 1.95f) * 19f;
-
+            // Keep the tunnel axis fixed: no corkscrew, yaw, pitch, or lateral
+            // wobble. It starts centered on the viewer and then travels straight.
             transform.position =
-                viewerStartPosition +
-                direction * (firstRingDistance - travelled) +
-                right * Mathf.Sin(elapsed * 1.12f) * 0.14f +
-                Vector3.up * Mathf.Cos(elapsed * 1.43f) * 0.10f;
-
-            transform.rotation =
-                facingRotation *
-                Quaternion.AngleAxis(tunnelRoll, Vector3.forward) *
-                Quaternion.Euler(pitchWobble, yawWobble, 0f);
+                viewerStartPosition - direction * (tunnelLength * 0.5f) +
+                direction * travelled;
+            transform.rotation = facingRotation;
 
             float wholeTunnelPulse = 1f + Mathf.Sin(elapsed * 4.15f) * 0.065f;
-            float depthExpansion = Mathf.Lerp(0.055f, 1f, deployment);
+            // Full depth from frame one: the player is inside the tunnel immediately.
             transform.localScale = new Vector3(
                 wholeTunnelPulse,
                 wholeTunnelPulse,
-                depthExpansion);
+                1f);
 
             if (gateHaloRoot != null)
             {
@@ -177,27 +170,16 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
                     continue;
                 }
 
-                float directionSign = i % 2 == 0 ? 1f : -1f;
-                float spinSpeed = 190f + i * 29f;
-                float spin = directionSign * elapsed * spinSpeed + i * 31f;
-                float tiltX = Mathf.Sin(elapsed * 2.55f + i * 0.73f) * 25f;
-                float tiltY = Mathf.Cos(elapsed * 2.28f + i * 0.61f) * 21f;
                 float ringPulse = 1f + Mathf.Sin(elapsed * 4.9f + i * 0.82f) * 0.095f;
-
-                ring.localRotation =
-                    Quaternion.AngleAxis(spin, Vector3.forward) *
-                    Quaternion.Euler(tiltX, tiltY, 0f);
+                // Rings remain perpendicular to the travel axis for a straight tunnel.
+                ring.localRotation = Quaternion.identity;
 
                 ring.localScale = Vector3.one * ringPulse;
             }
 
             if (spiralRailsRoot != null)
             {
-                float railRoll = -elapsed * 286f;
-                float railTilt = Mathf.Sin(elapsed * 1.85f) * 10f;
-                spiralRailsRoot.localRotation =
-                    Quaternion.AngleAxis(railRoll, Vector3.forward) *
-                    Quaternion.Euler(railTilt, 0f, 0f);
+                spiralRailsRoot.localRotation = Quaternion.identity;
 
                 float railPulse = 1f + Mathf.Sin(elapsed * 4.35f + 0.8f) * 0.055f;
                 spiralRailsRoot.localScale = Vector3.one * railPulse;
@@ -205,12 +187,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
 
             if (energySparksRoot != null)
             {
-                energySparksRoot.localRotation =
-                    Quaternion.AngleAxis(elapsed * 118f, Vector3.forward) *
-                    Quaternion.Euler(
-                        Mathf.Sin(elapsed * 1.65f) * 7f,
-                        Mathf.Cos(elapsed * 1.8f) * 8f,
-                        0f);
+                energySparksRoot.localRotation = Quaternion.identity;
                 energySparksRoot.localScale =
                     Vector3.one * (1f + Mathf.Sin(elapsed * 6.1f) * 0.045f);
             }
@@ -569,9 +546,8 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         int railCount)
     {
         float t = totalSteps <= 0 ? 0f : (float)step / totalSteps;
-        float angle = t * Mathf.PI * 2f * 4.4f +
-                      rail * Mathf.PI * 2f / Mathf.Abs((float)railCount);
-
+        // Constant angle creates straight longitudinal rails, not helices.
+        float angle = rail * Mathf.PI * 2f / Mathf.Abs((float)railCount);
         if (railCount < 0)
         {
             angle = -angle;
