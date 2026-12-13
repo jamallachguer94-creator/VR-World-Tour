@@ -287,10 +287,10 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     }
 
     /// <summary>
-    /// Plays the real imported Sketchfab animation on three animated layers.
-    /// The copies move from in front of the player to behind the player, so
-    /// the viewer experiences a forward passage through the animated structures.
-    /// The headset/camera itself never moves.
+    /// Plays the original imported Sketchfab model once. Its internal animated
+    /// geometry approaches the selected gate, moves through the tracked viewer
+    /// position, pauses briefly around the player, then clears behind them.
+    /// This script never repositions the XR camera; normal head tracking remains active.
     /// </summary>
     public IEnumerator PlayTriangularTripDeparture(float duration)
     {
