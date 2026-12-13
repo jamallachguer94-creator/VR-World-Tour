@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.XR;
 using UnityEngine.InputSystem;
 using XRInputDevice = UnityEngine.XR.InputDevice;
+using XRCommonUsages = UnityEngine.XR.CommonUsages;
 
 /// <summary>Shows BACK near the exit; A on the right controller returns to the hub.</summary>
 [DisallowMultipleComponent]
@@ -78,7 +79,7 @@ public sealed class BackroomsExitInteraction : MonoBehaviour
         if (!rightController.isValid)
             rightController = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
         return rightController.isValid &&
-               rightController.TryGetFeatureValue(CommonUsages.primaryButton, out bool pressed) &&
+               rightController.TryGetFeatureValue(XRCommonUsages.primaryButton, out bool pressed) &&
                pressed;
     }
 }
