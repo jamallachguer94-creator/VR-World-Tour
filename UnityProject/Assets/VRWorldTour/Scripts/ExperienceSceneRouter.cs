@@ -279,7 +279,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         if (videoController == null)
         {
             videoFailure =
-                $"No configured 360 VideoPlayer, VideoClip and RenderTexture were found in '{sceneName}'.";
+                $"No complete 360 video setup was found in '{sceneName}'. Assign its VideoPlayer, VideoClip, RenderTexture and panoramic skybox material.";
             Debug.LogError(
                 videoFailure + " Check the scene and run VR World Tour > Configure 360 Video Players in 7 Populated Scenes.",
                 this);
