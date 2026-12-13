@@ -14,7 +14,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
 {
     private const int RingCount = 17;
     private const int PaletteCount = 8;
-    private const int OuterSegments = 36;
+    private const int OuterSegments = 48;
     private const float RingSpacing = 0.92f;
     private const float OuterRadius = 2.85f;
     private const float MiddleRadius = 2.02f;
@@ -154,12 +154,9 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
                 float haloPulse = 1f + Mathf.Sin(elapsed * 5.2f) * 0.075f;
                 float haloReveal = Mathf.Lerp(0.10f, 1.12f, deployment);
                 gateHaloRoot.localScale = Vector3.one * haloReveal * haloPulse;
+                // Spin the halo in its own plane without introducing a tilted axis.
                 gateHaloRoot.localRotation =
-                    Quaternion.AngleAxis(elapsed * 275f, Vector3.forward) *
-                    Quaternion.Euler(
-                        Mathf.Sin(elapsed * 2.6f) * 12f,
-                        Mathf.Cos(elapsed * 2.1f) * 10f,
-                        0f);
+                    Quaternion.AngleAxis(elapsed * 190f, Vector3.forward);
             }
 
             for (int i = 0; i < rings.Count; i++)
@@ -171,8 +168,9 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
                 }
 
                 float ringPulse = 1f + Mathf.Sin(elapsed * 4.9f + i * 0.82f) * 0.095f;
-                // Rings remain perpendicular to the travel axis for a straight tunnel.
-                ring.localRotation = Quaternion.identity;
+                // Slow rotation is around the tunnel axis only: the rings never tilt.
+                float axialSpin = (i % 2 == 0 ? 1f : -1f) * elapsed * (24f + i * 0.7f);
+                ring.localRotation = Quaternion.AngleAxis(axialSpin, Vector3.forward);
 
                 ring.localScale = Vector3.one * ringPulse;
             }
@@ -313,12 +311,17 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         List<int>[] submeshes = CreateSubmeshLists(1);
 
         Vector3[] outer = CreatePolygon(OuterRadius, OuterSegments, 0f);
-        Vector3[] middle = CreatePolygon(MiddleRadius, 24, 7.5f);
-        Vector3[] inner = CreatePolygon(InnerRadius, 16, 0f);
+        Vector3[] outerAccent = CreatePolygon(OuterRadius * 0.91f, OuterSegments, 3.75f);
+        Vector3[] middle = CreatePolygon(MiddleRadius, 32, 5.625f);
+        Vector3[] inner = CreatePolygon(InnerRadius, 24, 0f);
+        Vector3[] innerAccent = CreatePolygon(InnerRadius * 0.72f, 24, 7.5f);
 
-        AddLoop(outer, 0.18f, 0.22f, 0, vertices, submeshes);
-        AddLoop(middle, 0.145f, 0.18f, 0, vertices, submeshes);
-        AddLoop(inner, 0.12f, 0.15f, 0, vertices, submeshes);
+        // Layered concentric tracery gives each ring a more engineered, premium silhouette.
+        AddLoop(outer, 0.19f, 0.24f, 0, vertices, submeshes);
+        AddLoop(outerAccent, 0.075f, 0.12f, 2, vertices, submeshes);
+        AddLoop(middle, 0.15f, 0.19f, 1, vertices, submeshes);
+        AddLoop(inner, 0.125f, 0.16f, 3, vertices, submeshes);
+        AddLoop(innerAccent, 0.085f, 0.12f, 5, vertices, submeshes);
 
         for (int i = 0; i < outer.Length; i++)
         {
@@ -327,14 +330,18 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
             int innerIndex = i * inner.Length / outer.Length;
             int innerNext = (innerIndex + 1) % inner.Length;
 
-            AddBeam(outer[i], middle[middleIndex], 0.12f, 0.17f, 0,
+            AddBeam(outer[i], outerAccent[i], 0.105f, 0.15f, i,
                 vertices, submeshes);
-            AddBeam(outer[i], middle[middleNext], 0.085f, 0.14f, 0,
+            AddBeam(outerAccent[i], middle[middleIndex], 0.12f, 0.17f, i + 1,
                 vertices, submeshes);
-            AddBeam(middle[middleIndex], inner[innerIndex], 0.10f, 0.15f, 0,
+            AddBeam(outerAccent[i], middle[middleNext], 0.085f, 0.14f, i + 2,
                 vertices, submeshes);
-            AddBeam(middle[middleIndex], inner[innerNext], 0.08f, 0.13f, 0,
+            AddBeam(middle[middleIndex], inner[innerIndex], 0.10f, 0.15f, i + 3,
                 vertices, submeshes);
+            AddBeam(middle[middleIndex], inner[innerNext], 0.08f, 0.13f, i + 4,
+                vertices, submeshes);
+            AddBeam(inner[innerIndex], innerAccent[innerIndex * innerAccent.Length / inner.Length],
+                0.075f, 0.11f, i + 5, vertices, submeshes);
         }
 
         // Alternating outer spikes create a strong kinetic silhouette as the
