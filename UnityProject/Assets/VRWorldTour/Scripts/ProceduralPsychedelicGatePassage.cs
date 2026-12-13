@@ -12,15 +12,15 @@ using UnityEngine.Rendering;
 [DisallowMultipleComponent]
 public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
 {
-    private const int RingCount = 11;
+    private const int RingCount = 15;
     private const int PaletteCount = 8;
-    private const int OuterSegments = 20;
-    private const float RingSpacing = 1.28f;
-    private const float OuterRadius = 2.18f;
-    private const float MiddleRadius = 1.48f;
-    private const float InnerRadius = 0.78f;
-    private const float StartClearance = 0.38f;
-    private const float ExitClearance = 5.2f;
+    private const int OuterSegments = 24;
+    private const float RingSpacing = 1.08f;
+    private const float OuterRadius = 2.55f;
+    private const float MiddleRadius = 1.78f;
+    private const float InnerRadius = 0.96f;
+    private const float StartClearance = 0.30f;
+    private const float ExitClearance = 6.5f;
 
     private readonly List<Transform> rings = new List<Transform>();
     private readonly List<Material> ownedMaterials = new List<Material>();
@@ -28,6 +28,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
     private Mesh ringMesh;
     private Mesh spiralMesh;
     private Material[] palette;
+    private Transform spiralRailsRoot;
 
     public IEnumerator Play(
         Vector3 viewerStartPosition,
@@ -81,9 +82,9 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
             float eased = EaseInOutCubic(t);
             float travelled = totalTravelDistance * eased;
 
-            float tunnelRoll = elapsed * 142f;
-            float yawWobble = Mathf.Sin(elapsed * 1.75f) * 13f;
-            float pitchWobble = Mathf.Cos(elapsed * 1.38f) * 10f;
+            float tunnelRoll = elapsed * 188f;
+            float yawWobble = Mathf.Sin(elapsed * 2.15f) * 21f;
+            float pitchWobble = Mathf.Cos(elapsed * 1.85f) * 17f;
 
             transform.position =
                 viewerStartPosition +
@@ -96,7 +97,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
                 Quaternion.AngleAxis(tunnelRoll, Vector3.forward) *
                 Quaternion.Euler(pitchWobble, yawWobble, 0f);
 
-            float wholeTunnelPulse = 1f + Mathf.Sin(elapsed * 3.1f) * 0.055f;
+            float wholeTunnelPulse = 1f + Mathf.Sin(elapsed * 3.8f) * 0.085f;
             transform.localScale = Vector3.one * wholeTunnelPulse;
 
             for (int i = 0; i < rings.Count; i++)
@@ -108,17 +109,28 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
                 }
 
                 float directionSign = i % 2 == 0 ? 1f : -1f;
-                float spinSpeed = 125f + i * 17f;
+                float spinSpeed = 165f + i * 26f;
                 float spin = directionSign * elapsed * spinSpeed + i * 31f;
-                float tiltX = Mathf.Sin(elapsed * 2.1f + i * 0.73f) * 14f;
-                float tiltY = Mathf.Cos(elapsed * 1.8f + i * 0.61f) * 12f;
-                float ringPulse = 1f + Mathf.Sin(elapsed * 3.8f + i * 0.82f) * 0.075f;
+                float tiltX = Mathf.Sin(elapsed * 2.45f + i * 0.73f) * 23f;
+                float tiltY = Mathf.Cos(elapsed * 2.2f + i * 0.61f) * 19f;
+                float ringPulse = 1f + Mathf.Sin(elapsed * 4.6f + i * 0.82f) * 0.11f;
 
                 ring.localRotation =
                     Quaternion.AngleAxis(spin, Vector3.forward) *
                     Quaternion.Euler(tiltX, tiltY, 0f);
 
                 ring.localScale = Vector3.one * ringPulse;
+            }
+
+            if (spiralRailsRoot != null)
+            {
+                float railRoll = -elapsed * 235f;
+                float railTilt = Mathf.Sin(elapsed * 1.7f) * 8f;
+                spiralRailsRoot.localRotation =
+                    Quaternion.AngleAxis(railRoll, Vector3.forward) *
+                    Quaternion.Euler(railTilt, 0f, 0f);
+                float railPulse = 1f + Mathf.Sin(elapsed * 4.1f + 0.8f) * 0.045f;
+                spiralRailsRoot.localScale = Vector3.one * railPulse;
             }
 
             AnimatePalette(elapsed);
@@ -166,6 +178,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         railsObject.transform.SetParent(transform, false);
         railsObject.transform.localPosition = Vector3.zero;
         railsObject.transform.localRotation = Quaternion.identity;
+        spiralRailsRoot = railsObject.transform;
 
         MeshFilter railsFilter = railsObject.AddComponent<MeshFilter>();
         railsFilter.sharedMesh = spiralMesh;
@@ -193,9 +206,9 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         Vector3[] middle = CreatePolygon(MiddleRadius, 16, 11.25f);
         Vector3[] inner = CreatePolygon(InnerRadius, 12, 0f);
 
-        AddLoop(outer, 0.105f, 0.13f, 0, vertices, submeshes);
-        AddLoop(middle, 0.085f, 0.12f, 2, vertices, submeshes);
-        AddLoop(inner, 0.075f, 0.11f, 4, vertices, submeshes);
+        AddLoop(outer, 0.145f, 0.17f, 0, vertices, submeshes);
+        AddLoop(middle, 0.115f, 0.15f, 2, vertices, submeshes);
+        AddLoop(inner, 0.095f, 0.13f, 4, vertices, submeshes);
 
         for (int i = 0; i < outer.Length; i++)
         {
@@ -204,13 +217,13 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
             int innerIndex = i * inner.Length / outer.Length;
             int innerNext = (innerIndex + 1) % inner.Length;
 
-            AddBeam(outer[i], middle[middleIndex], 0.075f, 0.12f, i,
+            AddBeam(outer[i], middle[middleIndex], 0.105f, 0.15f, i,
                 vertices, submeshes);
-            AddBeam(outer[i], middle[middleNext], 0.055f, 0.10f, i + 3,
+            AddBeam(outer[i], middle[middleNext], 0.075f, 0.13f, i + 3,
                 vertices, submeshes);
-            AddBeam(middle[middleIndex], inner[innerIndex], 0.065f, 0.105f, i + 2,
+            AddBeam(middle[middleIndex], inner[innerIndex], 0.085f, 0.135f, i + 2,
                 vertices, submeshes);
-            AddBeam(middle[middleIndex], inner[innerNext], 0.05f, 0.09f, i + 5,
+            AddBeam(middle[middleIndex], inner[innerNext], 0.07f, 0.12f, i + 5,
                 vertices, submeshes);
         }
 
@@ -219,14 +232,14 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         {
             Vector3 radial = new Vector3(outer[i].x, outer[i].y, 0f).normalized;
             Vector3 tangent = new Vector3(-radial.y, radial.x, 0f);
-            Vector3 tip = outer[i] + radial * 0.27f + tangent * 0.12f;
+            Vector3 tip = outer[i] + radial * 0.38f + tangent * 0.16f;
 
-            AddBeam(outer[i] - tangent * 0.08f, tip, 0.065f, 0.095f, i + 1,
+            AddBeam(outer[i] - tangent * 0.08f, tip, 0.085f, 0.12f, i + 1,
                 vertices, submeshes);
         }
 
-        Vector3[] core = CreateStar(0.43f, 0.18f, 16, 7.5f);
-        AddLoop(core, 0.055f, 0.09f, 6, vertices, submeshes);
+        Vector3[] core = CreateStar(0.56f, 0.23f, 20, 7.5f);
+        AddLoop(core, 0.075f, 0.12f, 6, vertices, submeshes);
 
         return BuildMesh("Psychedelic_Neon_Ring_Mesh", vertices, submeshes);
     }
@@ -236,8 +249,8 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         List<Vector3> vertices = new List<Vector3>();
         List<int>[] submeshes = CreateSubmeshLists();
 
-        const int railCount = 8;
-        const int stepsPerGap = 8;
+        const int railCount = 12;
+        const int stepsPerGap = 10;
         int totalSteps = (RingCount - 1) * stepsPerGap;
         float tunnelLength = (RingCount - 1) * RingSpacing;
 
@@ -251,14 +264,14 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
                 Vector3 current = SpiralPoint(
                     rail, step, totalSteps, tunnelLength, OuterRadius * 0.84f, railCount);
 
-                AddBeam(previous, current, 0.075f, 0.105f, rail + step / 3,
+                AddBeam(previous, current, 0.105f, 0.14f, rail + step / 3,
                     vertices, submeshes);
                 previous = current;
             }
         }
 
         // A second, counter-wound inner helix adds depth and a spinning illusion.
-        const int innerRailCount = 5;
+        const int innerRailCount = 8;
         for (int rail = 0; rail < innerRailCount; rail++)
         {
             Vector3 previous = SpiralPoint(
@@ -269,7 +282,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
                 Vector3 current = SpiralPoint(
                     rail, step, totalSteps, tunnelLength, InnerRadius * 0.82f, -innerRailCount);
 
-                AddBeam(previous, current, 0.045f, 0.075f, rail + step + 4,
+                AddBeam(previous, current, 0.065f, 0.10f, rail + step + 4,
                     vertices, submeshes);
                 previous = current;
             }
@@ -287,7 +300,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         int railCount)
     {
         float t = totalSteps <= 0 ? 0f : (float)step / totalSteps;
-        float angle = t * Mathf.PI * 2f * 2.8f +
+        float angle = t * Mathf.PI * 2f * 3.6f +
                       rail * Mathf.PI * 2f / Mathf.Abs((float)railCount);
 
         if (railCount < 0)
@@ -497,7 +510,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
             return;
         }
 
-        float hueShift = elapsed * 0.105f;
+        float hueShift = elapsed * 0.24f;
 
         for (int i = 0; i < palette.Length; i++)
         {
@@ -542,7 +555,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
         if (material.HasProperty("_EmissionColor"))
         {
             material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", color * 2.35f);
+            material.SetColor("_EmissionColor", color * 3.8f);
         }
     }
 
@@ -574,6 +587,7 @@ public sealed class ProceduralPsychedelicGatePassage : MonoBehaviour
 
         ownedMaterials.Clear();
         palette = null;
+        spiralRailsRoot = null;
     }
 
     private static void DestroyOwnedObject(Object ownedObject)
