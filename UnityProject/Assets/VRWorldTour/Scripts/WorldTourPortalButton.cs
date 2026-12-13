@@ -24,7 +24,7 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
 
     [Header("Automatic Gate Entry")]
     public bool autoEnterOnProximity = true;
-    [Min(0.25f)] public float autoEnterDistance = 1.45f;
+    [Min(0.25f)] public float autoEnterDistance = 2.4f;
     [Min(0.5f)] public float autoEnterVerticalRange = 2.4f;
 
     private Button button;
@@ -101,6 +101,7 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
         if (horizontalOffset.sqrMagnitude <= autoEnterDistance * autoEnterDistance &&
             Mathf.Abs(headPosition.y - gatePosition.y) <= autoEnterVerticalRange)
         {
+            Debug.Log("Approaching portal. Starting the gate passage at " + horizontalOffset.magnitude.ToString("F2") + " m.", this);
             BeginOpenExperience();
         }
     }
