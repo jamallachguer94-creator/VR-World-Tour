@@ -240,7 +240,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     public void RevealVideoEnvironment()
     {
         blackEnvironmentActive = false;
-        RestoreHiddenSceneObjects();
+        RestoreHiddenSceneObjects(false);
 
         for (int i = 0; i < blackedSceneCameras.Count; i++)
         {
@@ -251,8 +251,49 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             }
         }
 
+        ClearBlackCameraSnapshots();
+
         Debug.Log(
             "Destination 360 environment revealed behind the final vortex passage.",
+            this);
+    }
+
+    public void ShowVideoPreparationFailure(string message)
+    {
+        blackEnvironmentActive = false;
+        RestoreHiddenSceneObjects(false);
+
+        // Keep every destination camera black, but restore the destination UI
+        // so the user can see the failure and use its return control.
+        for (int i = 0; i < blackedSceneCameras.Count; i++)
+        {
+            Camera camera = blackedSceneCameras[i];
+            if (camera != null)
+            {
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = Color.black;
+            }
+        }
+
+        ClearBlackCameraSnapshots();
+
+        if (destinationLabel != null)
+        {
+            destinationLabel.text = string.IsNullOrWhiteSpace(message)
+                ? "360 VIDEO COULD NOT START"
+                : message;
+        }
+
+        if (canvasGroup != null)
+        {
+            canvasGroup.gameObject.SetActive(true);
+            canvasGroup.alpha = 1f;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+
+        Debug.LogError(
+            "The destination 360 environment could not be revealed because its video did not produce a frame.",
             this);
     }
 
@@ -262,7 +303,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     public void RestoreBlackEnvironment()
     {
         blackEnvironmentActive = false;
-        RestoreHiddenSceneObjects();
+        RestoreHiddenSceneObjects(false);
 
         for (int i = 0; i < blackedSceneCameras.Count; i++)
         {
@@ -273,6 +314,8 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
                 camera.backgroundColor = cameraBackgroundColors[i];
             }
         }
+
+        ClearBlackCameraSnapshots();
     }
 
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -341,7 +384,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         }
     }
 
-    private void RestoreHiddenSceneObjects()
+    private void RestoreHiddenSceneObjects(bool clearCameraStates = true)
     {
         for (int i = 0; i < hiddenSceneRenderers.Count; i++)
         {
@@ -363,6 +406,15 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         rendererEnabledStates.Clear();
         hiddenSceneCanvases.Clear();
         canvasEnabledStates.Clear();
+
+        if (clearCameraStates)
+        {
+            ClearBlackCameraSnapshots();
+        }
+    }
+
+    private void ClearBlackCameraSnapshots()
+    {
         blackedSceneCameras.Clear();
         cameraClearFlags.Clear();
         cameraBackgroundColors.Clear();
