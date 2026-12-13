@@ -1,54 +1,32 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
-/// Runs the imported Sketchfab Triangular Trip animation as a gate-anchored
-/// approach followed by a forward passage around the headset. The tracked XR
-/// camera is never translated; the animated corridor moves around the viewer.
+/// Runs the procedural Triangular Trip transition. All transition geometry is
+/// generated at runtime by ProceduralTriangularTripEffect; no imported model,
+/// AnimationClip, or Animator Controller is required.
+/// The XR camera is never moved.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 {
-    private const string TriangularTripObjectName = "triangular_trip";
-    private const float ExpectedTransitionClipLength = 5.208f;
-    private const float TransitionClipLengthTolerance = 0.15f;
-    // The imported Sketchfab asset already contains the animated geometric parts.
-    // Duplicating the entire model creates overlapping nested arches rather than
-    // making its internal animation feel like a passage around the viewer.
-    private const float PortalTargetDiameter = 4.2f;
-    private const float ApproachDistanceBeyondGate = 4.0f;
-    private const float EnclosureHoldSeconds = 0.45f;
-    private const float PassageDistanceBehindPlayer = 6.0f;
+    private const float DefaultGateDistance = 2.5f;
+    private const float PreviewDurationSeconds = 5.2f;
 
     private CanvasGroup canvasGroup;
     private Text destinationLabel;
     private bool overlayCreated;
     private bool manualPassageTestRunning;
 
-    private Transform triangularTripRoot;
-    private Vector3 triangularTripBaseScale;
-    private Vector3 modelCenterOffsetLocal;
-    private bool triangularTripConfigured;
-
-    private readonly List<GameObject> corridorCopies = new List<GameObject>();
-    private Camera transitionCamera;
     private Transform activatedGate;
-    private Vector3 cameraStartPosition;
-    private Vector3 cameraForward;
-    private Vector3 cameraUp;
-    private Quaternion portalRotation;
-    private float transitionGateDistance = 1.5f;
+    private Camera transitionCamera;
+    private GameObject activeProceduralEffectRoot;
 
-    public bool HasTriangularTrip => triangularTripRoot != null && triangularTripConfigured;
+    public bool HasTriangularTrip => true;
 
-    // Prevent proximity-based gate entry from launching a real scene transition
-    // while the isolated visual preview is running.
-    // Once the isolated preview has been used, keep proximity auto-entry locked
-    // for the remainder of this Play Mode session. This prevents the player from
-    // immediately being routed into a destination while trying to inspect the result.
+    // The isolated preview suppresses proximity-based gate activation for the
+    // rest of the current Play Mode session, preventing accidental scene loads.
     public static bool IsManualPreviewSession { get; private set; }
 
     public void Initialize()
@@ -59,8 +37,6 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         }
 
         overlayCreated = true;
-        CaptureTriangularTripFromMainMenu();
-        SceneManager.sceneLoaded += HandleTransitionSceneLoaded;
 
         GameObject canvasObject = new GameObject(
             "WorldTour_SceneTransitionOverlay",
@@ -131,123 +107,6 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         canvasObject.SetActive(true);
     }
 
-    private void CaptureTriangularTripFromMainMenu()
-    {
-        if (triangularTripRoot != null)
-        {
-            return;
-        }
-
-        GameObject modelObject = GameObject.Find(TriangularTripObjectName);
-        if (modelObject == null)
-        {
-            return;
-        }
-
-        triangularTripRoot = modelObject.transform;
-
-        Renderer[] renderers = triangularTripRoot.GetComponentsInChildren<Renderer>(true);
-        if (renderers.Length == 0)
-        {
-            Debug.LogError("Triangular Trip has no renderers. Its imported meshes could not be found.", modelObject);
-            triangularTripRoot = null;
-            return;
-        }
-
-        Bounds combinedBounds = renderers[0].bounds;
-        for (int i = 1; i < renderers.Length; i++)
-        {
-            combinedBounds.Encapsulate(renderers[i].bounds);
-        }
-
-        float largestDimension = Mathf.Max(
-            combinedBounds.size.x,
-            combinedBounds.size.y,
-            combinedBounds.size.z);
-
-        if (largestDimension <= 0.001f)
-        {
-            Debug.LogError("Triangular Trip has invalid or zero-sized model bounds.", modelObject);
-            triangularTripRoot = null;
-            return;
-        }
-
-        modelCenterOffsetLocal = triangularTripRoot.InverseTransformPoint(combinedBounds.center);
-        float fitScale = PortalTargetDiameter / largestDimension;
-        triangularTripBaseScale = triangularTripRoot.localScale * fitScale;
-
-        // Keep the same imported model instance alive when LoadSceneMode.Single
-        // unloads MainMenu. No portal gates or hub objects are modified.
-        triangularTripRoot.SetParent(transform, true);
-        triangularTripRoot.name = "WorldTour_Persistent_TriangularTrip";
-        triangularTripRoot.localScale = triangularTripBaseScale;
-        triangularTripRoot.gameObject.SetActive(false);
-
-        Animator animator = triangularTripRoot.GetComponentInChildren<Animator>(true);
-        AnimationClip[] controllerClips =
-            animator != null && animator.runtimeAnimatorController != null
-                ? animator.runtimeAnimatorController.animationClips
-                : null;
-
-        AnimationClip preparedClip = controllerClips != null
-            ? System.Array.Find(
-                controllerClips,
-                clip => clip != null &&
-                        Mathf.Abs(clip.length - ExpectedTransitionClipLength) <=
-                        TransitionClipLengthTolerance)
-            : null;
-
-        triangularTripConfigured = preparedClip != null;
-
-        if (!triangularTripConfigured)
-        {
-            string foundDurations = controllerClips == null || controllerClips.Length == 0
-                ? "<no controller clips>"
-                : string.Join(
-                    ", ",
-                    System.Array.ConvertAll(
-                        controllerClips,
-                        clip => clip != null
-                            ? clip.name + " (" + clip.length.ToString("F2") + " s)"
-                            : "<null>"));
-
-            Debug.LogError(
-                "Triangular Trip is not ready: the Animator Controller must reference the trimmed " +
-                "Sketchfab transition clip of approximately " +
-                ExpectedTransitionClipLength.ToString("F3") + " seconds. " +
-                "Controller currently exposes: " + foundDurations + ". " +
-                "Open MainMenu and run VR World Tour > Prepare Triangular Trip Animation (Sketchfab), " +
-                "then save the scene before testing again.",
-                animator != null ? animator : modelObject);
-            return;
-        }
-
-        Debug.Log(
-            "Triangular Trip ready. Prepared animation: " +
-            preparedClip.name + " (" + preparedClip.length.ToString("F2") + " seconds).",
-            animator);
-    }
-
-    private void HandleTransitionSceneLoaded(Scene loadedScene, LoadSceneMode loadMode)
-    {
-        if (triangularTripRoot == null)
-        {
-            // If the application starts directly in an experience, capture the
-            // scene's model when the hub is first loaded later.
-            CaptureTriangularTripFromMainMenu();
-            return;
-        }
-
-        // The MainMenu scene is recreated on return. Reuse the persistent copy,
-        // and remove only the newly loaded duplicate named triangular_trip.
-        GameObject reloadedSceneCopy = GameObject.Find(TriangularTripObjectName);
-        if (reloadedSceneCopy != null && reloadedSceneCopy.transform != triangularTripRoot)
-        {
-            reloadedSceneCopy.SetActive(false);
-            Destroy(reloadedSceneCopy);
-        }
-    }
-
     public void SetActivatedGate(Transform gate)
     {
         activatedGate = gate;
@@ -266,20 +125,20 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     public bool IsManualPassageTestRunning => manualPassageTestRunning;
 
     /// <summary>
-    /// Runs the portal corridor in Play Mode without loading another scene.
-    /// This isolates the visual passage from destination-video setup and scene routing.
+    /// Starts the same procedural transition used in production, but does not
+    /// load a destination scene. This is intended for Play Mode visual testing.
     /// </summary>
     public void TestTriangularTripPassageInPlayMode()
     {
         if (!Application.isPlaying)
         {
-            Debug.LogError("Triangular Trip passage preview can only run in Play Mode.", this);
+            Debug.LogError("The procedural Triangular Trip preview can only run in Play Mode.", this);
             return;
         }
 
         if (manualPassageTestRunning)
         {
-            Debug.LogWarning("A Triangular Trip passage preview is already running.", this);
+            Debug.LogWarning("A procedural Triangular Trip preview is already running.", this);
             return;
         }
 
@@ -291,78 +150,67 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     private IEnumerator RunManualPassageTest()
     {
         Transform previousGate = activatedGate;
-        if (activatedGate == null)
+        transitionCamera = FindTransitionCamera();
+
+        if (activatedGate == null && transitionCamera != null)
         {
-            activatedGate = FindBestForwardGate(FindTransitionCamera());
+            activatedGate = FindBestForwardGate(transitionCamera);
         }
 
         if (activatedGate != null)
         {
             Debug.Log(
-                "Isolated preview using gate '" + activatedGate.name +
+                "Procedural Triangular Trip preview using gate '" + activatedGate.name +
                 "' as its approach reference. No scene will be loaded.",
                 activatedGate);
         }
         else
         {
             Debug.LogWarning(
-                "No forward-facing destination gate was found for the isolated preview. " +
-                "The passage will use the headset's forward direction as a fallback.",
+                "No forward-facing destination gate was found. The procedural passage will use headset forward.",
                 this);
         }
 
-        Debug.Log("Starting isolated Triangular Trip passage preview. No scene will be loaded.", this);
-        yield return PlayTriangularTripDeparture(5.208f);
+        Debug.Log("Starting procedural Triangular Trip preview. No scene will be loaded.", this);
+        yield return PlayTriangularTripDeparture(PreviewDurationSeconds);
+
         activatedGate = previousGate;
-        // Keep proximity activation suppressed until Play Mode is stopped.
-        // The user can then restart Play Mode to test a real destination gate.
         manualPassageTestRunning = false;
-        Debug.Log("Isolated Triangular Trip passage preview finished. " +
-                  "Automatic gate entry remains suppressed until Play Mode is restarted.", this);
+
+        // Keep proximity activation suppressed until Play Mode is restarted.
+        Debug.Log(
+            "Procedural Triangular Trip preview finished. Automatic gate entry remains suppressed " +
+            "until Play Mode is restarted.",
+            this);
     }
 
     /// <summary>
-    /// Plays the original imported Sketchfab model once. Its internal animated
-    /// geometry approaches the selected gate, moves through the tracked viewer
-    /// position, pauses briefly around the player, then clears behind them.
-    /// This script never repositions the XR camera; normal head tracking remains active.
+    /// Generates a train of triangular 3D frames beyond the activated gate,
+    /// sends them through the viewer's starting position, and clears them
+    /// behind the viewer. Only the generated geometry moves; the XR camera
+    /// remains under normal headset tracking.
     /// </summary>
     public IEnumerator PlayTriangularTripDeparture(float duration)
     {
         Initialize();
 
-        if (!HasTriangularTrip || canvasGroup == null)
-        {
-            Debug.LogError(
-                "Triangular Trip cannot play because its original Sketchfab animation has not been prepared. " +
-                "Run VR World Tour > Prepare Triangular Trip Animation (Sketchfab) in the Unity Editor.",
-                this);
-            yield break;
-        }
-
         transitionCamera = FindTransitionCamera();
         if (transitionCamera == null)
         {
-            Debug.LogError("No active headset camera was found for the Triangular Trip transition.", this);
+            Debug.LogError("No active headset camera was found for the procedural Triangular Trip transition.", this);
             yield break;
         }
 
-        cameraStartPosition = transitionCamera.transform.position;
-        cameraUp = Vector3.up;
+        DestroyActiveProceduralEffect();
 
-        // The isolated preview automatically uses the gate most closely aligned
-        // with the headset's forward direction. Production transitions supply the
-        // exact activated gate through SetActivatedGate().
-        if (activatedGate == null)
-        {
-            activatedGate = FindBestForwardGate(transitionCamera);
-        }
-
+        Vector3 cameraStartPosition = transitionCamera.transform.position;
         Vector3 gateOffset = activatedGate != null
             ? Vector3.ProjectOnPlane(activatedGate.position - cameraStartPosition, Vector3.up)
             : Vector3.zero;
 
-        if (gateOffset.sqrMagnitude < 0.01f)
+        if (gateOffset.sqrMagnitude < 0.01f ||
+            Vector3.Dot(gateOffset.normalized, Vector3.ProjectOnPlane(
+                transitionCamera.transform.forward, Vector3.up).normalized) < -0.1f)
         {
             gateOffset = Vector3.ProjectOnPlane(transitionCamera.transform.forward, Vector3.up);
         }
@@ -372,222 +220,59 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             gateOffset = Vector3.forward;
         }
 
-        cameraForward = gateOffset.normalized;
-        portalRotation = Quaternion.LookRotation(-cameraForward, cameraUp);
+        Vector3 passageDirection = gateOffset.normalized;
+        float gateDistance = activatedGate != null
+            ? Vector3.Dot(gateOffset, passageDirection)
+            : DefaultGateDistance;
 
-        if (activatedGate != null)
+        if (gateDistance < 0.75f)
         {
-            float measuredGateDistance = Vector3.Dot(
-                Vector3.ProjectOnPlane(activatedGate.position - cameraStartPosition, Vector3.up),
-                cameraForward);
-
-            // Keep the real gate distance. The former 3 m upper clamp caused the
-            // model to start near the player even when the selected gate was much
-            // farther away, removing the visible approach from that gate.
-            transitionGateDistance = measuredGateDistance > 0.75f
-                ? measuredGateDistance
-                : 2.5f;
+            gateDistance = DefaultGateDistance;
         }
-        else
-        {
-            transitionGateDistance = 2.5f;
-        }
-
-        Debug.Log(
-            "Triangular Trip passage direction: " + cameraForward +
-            "; gate distance: " + transitionGateDistance.ToString("F2") +
-            " m; using one original animated model instance.",
-            this);
-
-        PrepareCorridorCopies();
 
         float safeDuration = Mathf.Max(0.1f, duration);
-        float holdDuration = Mathf.Min(EnclosureHoldSeconds, safeDuration * 0.2f);
-        float travelDuration = Mathf.Max(0.05f, safeDuration - holdDuration);
-        float totalTravelDistance =
-            ApproachDistanceBeyondGate +
-            transitionGateDistance +
-            PassageDistanceBehindPlayer;
 
-        // Allocate the available travel time in proportion to each real-world
-        // segment. The sequence is: beyond gate -> gate -> player -> behind player.
-        float approachDuration =
-            travelDuration * (ApproachDistanceBeyondGate / totalTravelDistance);
-        float enterPlayerDuration =
-            travelDuration * (transitionGateDistance / totalTravelDistance);
-        float exitPlayerDuration =
-            travelDuration * (PassageDistanceBehindPlayer / totalTravelDistance);
+        activeProceduralEffectRoot = new GameObject("WorldTour_Procedural_TriangularTrip");
+        activeProceduralEffectRoot.transform.SetParent(transform, false);
 
-        float approachEnd = approachDuration;
-        float enterPlayerEnd = approachEnd + enterPlayerDuration;
-        float enclosureEnd = enterPlayerEnd + holdDuration;
-
-        float elapsed = 0f;
+        ProceduralTriangularTripEffect effect =
+            activeProceduralEffectRoot.AddComponent<ProceduralTriangularTripEffect>();
 
         canvasGroup.blocksRaycasts = false;
         canvasGroup.interactable = false;
         canvasGroup.alpha = 0f;
 
-        while (elapsed < safeDuration)
-        {
-            elapsed += Time.unscaledDeltaTime;
+        Debug.Log(
+            "Procedural Triangular Trip: generating 7 triangular 3D frames; direction " +
+            passageDirection + "; selected gate distance " + gateDistance.ToString("F2") +
+            " m; duration " + safeDuration.ToString("F2") +
+            " s. No imported model, AnimationClip, or Animator is used.",
+            this);
 
-            float currentDistance;
+        yield return effect.Play(
+            cameraStartPosition,
+            passageDirection,
+            gateDistance,
+            safeDuration);
 
-            if (elapsed <= approachEnd)
-            {
-                // Phase 1: the original animated structure moves from beyond the
-                // selected gate onto the gate plane.
-                float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, approachDuration));
-                float eased = Mathf.SmoothStep(0f, 1f, t);
-                currentDistance = transitionGateDistance +
-                                  ApproachDistanceBeyondGate * (1f - eased);
-            }
-            else if (elapsed <= enterPlayerEnd)
-            {
-                // Phase 2: the structure advances from the gate plane to the
-                // tracked headset position. Its internal Sketchfab animation
-                // continues playing while the viewer enters the geometry.
-                float t = Mathf.Clamp01(
-                    (elapsed - approachEnd) / Mathf.Max(0.01f, enterPlayerDuration));
-                float eased = Mathf.SmoothStep(0f, 1f, t);
-                currentDistance = transitionGateDistance * (1f - eased);
-            }
-            else if (elapsed <= enclosureEnd)
-            {
-                // Phase 3: hold the animated geometry around the player briefly.
-                // The headset remains free to track and rotate normally.
-                currentDistance = 0f;
-            }
-            else
-            {
-                // Phase 4: continue beyond the headset and clear behind the player.
-                float t = Mathf.Clamp01(
-                    (elapsed - enclosureEnd) / Mathf.Max(0.01f, exitPlayerDuration));
-                float eased = Mathf.SmoothStep(0f, 1f, t);
-                currentDistance = -PassageDistanceBehindPlayer * eased;
-            }
-
-            for (int i = 0; i < corridorCopies.Count; i++)
-            {
-                GameObject portal = corridorCopies[i];
-                if (portal != null)
-                {
-                    PositionPortalCenter(portal.transform, currentDistance);
-                }
-            }
-
-            // Keep the hub subtly visible until the geometry clears; the router
-            // then performs the full fade to black and loads the destination.
-            canvasGroup.alpha = Mathf.Lerp(
-                0f,
-                0.08f,
-                Mathf.SmoothStep(0f, 1f, elapsed / safeDuration));
-
-            yield return null;
-        }
-
-        HideCorridorCopies();
+        DestroyActiveProceduralEffect();
         canvasGroup.alpha = 0f;
-    }
 
-    private void PrepareCorridorCopies()
-    {
-        HideCorridorCopies();
-        corridorCopies.Clear();
-
-        // Reuse the single imported Sketchfab model. Its hierarchy already
-        // contains the animated geometric elements; duplicating the whole asset
-        // produces overlapping copies and unnecessary renderer/draw-call cost.
-        GameObject portalObject = triangularTripRoot.gameObject;
-        portalObject.name = "WorldTour_TriangularTrip_Portal";
-        portalObject.transform.SetParent(transform, true);
-        portalObject.transform.localScale = triangularTripBaseScale;
-
-        Animator animator = portalObject.GetComponentInChildren<Animator>(true);
-        if (animator == null || animator.runtimeAnimatorController == null)
-        {
-            Debug.LogError(
-                "The Triangular Trip model has no configured Animator Controller.",
-                portalObject);
-            portalObject.SetActive(false);
-            return;
-        }
-
-        animator.enabled = true;
-        animator.applyRootMotion = false;
-        animator.updateMode = AnimatorUpdateMode.UnscaledTime;
-        animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-        animator.speed = 1f;
-
-        portalObject.SetActive(true);
-
-        animator.Rebind();
-        animator.Play(Animator.StringToHash("Base Layer.TriangularTrip"), 0, 0f);
-        animator.Update(0f);
-
-        PositionPortalCenter(
-            portalObject.transform,
-            transitionGateDistance + ApproachDistanceBeyondGate);
-
-        corridorCopies.Add(portalObject);
-    }
-
-    private void PositionPortalCenter(Transform portal, float distance)
-    {
-        portal.rotation = portalRotation;
-        portal.localScale = triangularTripBaseScale;
-
-        // Re-centre against the live tracked camera position so normal head
-        // translation does not leave the passage behind the viewer.
-        Vector3 liveCameraPosition = transitionCamera != null
-            ? transitionCamera.transform.position
-            : cameraStartPosition;
-        Vector3 targetCenter = liveCameraPosition + cameraForward * distance;
-        Vector3 scaledLocalCenterOffset = Vector3.Scale(
-            modelCenterOffsetLocal,
-            triangularTripBaseScale);
-
-        portal.position = targetCenter - portalRotation * scaledLocalCenterOffset;
-    }
-
-    private void HideCorridorCopies()
-    {
-        for (int i = corridorCopies.Count - 1; i >= 0; i--)
-        {
-            GameObject portal = corridorCopies[i];
-            if (portal == null)
-            {
-                continue;
-            }
-
-            portal.SetActive(false);
-
-            if (portal.transform != triangularTripRoot)
-            {
-                Destroy(portal);
-            }
-        }
-
-        corridorCopies.Clear();
-
-        if (triangularTripRoot != null)
-        {
-            triangularTripRoot.gameObject.SetActive(false);
-            triangularTripRoot.name = "WorldTour_Persistent_TriangularTrip";
-        }
+        Debug.Log(
+            "Procedural Triangular Trip geometry has completely cleared behind the viewer.",
+            this);
     }
 
     public IEnumerator FadeToBlack(float duration)
     {
         Initialize();
+        DestroyActiveProceduralEffect();
 
         if (canvasGroup == null)
         {
             yield break;
         }
 
-        HideCorridorCopies();
         canvasGroup.gameObject.SetActive(true);
         canvasGroup.blocksRaycasts = true;
         canvasGroup.interactable = false;
@@ -604,11 +289,30 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             yield break;
         }
 
-        HideCorridorCopies();
+        DestroyActiveProceduralEffect();
         yield return AnimateAlpha(canvasGroup.alpha, 0f, duration);
 
         canvasGroup.blocksRaycasts = false;
         canvasGroup.interactable = false;
+    }
+
+    private void DestroyActiveProceduralEffect()
+    {
+        if (activeProceduralEffectRoot == null)
+        {
+            return;
+        }
+
+        if (Application.isPlaying)
+        {
+            Destroy(activeProceduralEffectRoot);
+        }
+        else
+        {
+            DestroyImmediate(activeProceduralEffectRoot);
+        }
+
+        activeProceduralEffectRoot = null;
     }
 
     private static Transform FindBestForwardGate(Camera camera)
@@ -709,10 +413,9 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 
     private void OnDestroy()
     {
-        SceneManager.sceneLoaded -= HandleTransitionSceneLoaded;
         manualPassageTestRunning = false;
         IsManualPreviewSession = false;
-        HideCorridorCopies();
+        DestroyActiveProceduralEffect();
     }
 
     private static Text CreateText(
