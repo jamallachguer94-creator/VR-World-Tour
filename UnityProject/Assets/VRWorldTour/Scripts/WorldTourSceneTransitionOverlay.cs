@@ -1,5 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
+using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 /// <summary>
@@ -16,6 +19,16 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     private Text destinationLabel;
     private bool overlayCreated;
     private bool manualPassageTestRunning;
+    private bool blackEnvironmentActive;
+    private bool sceneLoadedSubscribed;
+
+    private readonly List<Renderer> hiddenSceneRenderers = new List<Renderer>();
+    private readonly List<bool> rendererEnabledStates = new List<bool>();
+    private readonly List<Canvas> hiddenSceneCanvases = new List<Canvas>();
+    private readonly List<bool> canvasEnabledStates = new List<bool>();
+    private readonly List<Camera> blackedSceneCameras = new List<Camera>();
+    private readonly List<CameraClearFlags> cameraClearFlags = new List<CameraClearFlags>();
+    private readonly List<Color> cameraBackgroundColors = new List<Color>();
 
     private Transform activatedGate;
     private GameObject activePassageRoot;
@@ -34,6 +47,12 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         }
 
         overlayCreated = true;
+
+        if (!sceneLoadedSubscribed)
+        {
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+            sceneLoadedSubscribed = true;
+        }
 
         GameObject canvasObject = new GameObject(
             "WorldTour_SceneTransitionOverlay",
@@ -163,7 +182,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         }
 
         Debug.Log("Starting isolated psychedelic gate passage. No scene will be loaded.", this);
-        yield return PlayPsychedelicGatePassage(PreviewDurationSeconds);
+        yield return PlayPsychedelicGatePassage(PreviewDurationSeconds, null);
 
         activatedGate = previousGate;
         manualPassageTestRunning = false;
@@ -175,11 +194,191 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     }
 
     /// <summary>
+    /// Covers the existing hub with a short black fade, then changes the camera
+    /// background to true black and hides all objects/UI in the current scene.
+    /// The procedural tunnel is created afterwards, so it is the only visible world.
+    /// </summary>
+    public IEnumerator EnterBlackEnvironment(float coverDuration)
+    {
+        Initialize();
+        blackEnvironmentActive = true;
+
+        yield return FadeToBlack(coverDuration);
+
+        ApplyBlackEnvironmentToScene(SceneManager.GetActiveScene());
+
+        if (canvasGroup != null)
+        {
+            canvasGroup.alpha = 0f;
+            canvasGroup.blocksRaycasts = false;
+            canvasGroup.interactable = false;
+        }
+
+        Debug.Log(
+            "WorldTour transition void active: the previous environment is hidden and the XR camera clears to black.",
+            this);
+    }
+
+    /// <summary>
+    /// Applies the black transition void to the newly activated destination scene.
+    /// SceneManager.sceneLoaded also calls this before the first destination render.
+    /// </summary>
+    public void ApplyBlackEnvironmentToActiveScene()
+    {
+        if (!blackEnvironmentActive)
+        {
+            return;
+        }
+
+        ApplyBlackEnvironmentToScene(SceneManager.GetActiveScene());
+    }
+
+    /// <summary>
+    /// Restores the destination UI and enables the panoramic skybox after the
+    /// 360 VideoPlayer has prepared, started, and rendered its first frame.
+    /// </summary>
+    public void RevealVideoEnvironment()
+    {
+        blackEnvironmentActive = false;
+        RestoreHiddenSceneObjects();
+
+        for (int i = 0; i < blackedSceneCameras.Count; i++)
+        {
+            Camera camera = blackedSceneCameras[i];
+            if (camera != null)
+            {
+                camera.clearFlags = CameraClearFlags.Skybox;
+            }
+        }
+
+        Debug.Log(
+            "Destination 360 environment revealed behind the final vortex passage.",
+            this);
+    }
+
+    /// <summary>
+    /// Restores the scene if loading failed before the destination could activate.
+    /// </summary>
+    public void RestoreBlackEnvironment()
+    {
+        blackEnvironmentActive = false;
+        RestoreHiddenSceneObjects();
+
+        for (int i = 0; i < blackedSceneCameras.Count; i++)
+        {
+            Camera camera = blackedSceneCameras[i];
+            if (camera != null)
+            {
+                camera.clearFlags = cameraClearFlags[i];
+                camera.backgroundColor = cameraBackgroundColors[i];
+            }
+        }
+    }
+
+    private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (blackEnvironmentActive)
+        {
+            ApplyBlackEnvironmentToScene(scene);
+        }
+    }
+
+    private void ApplyBlackEnvironmentToScene(Scene scene)
+    {
+        RestoreHiddenSceneObjects();
+
+        if (!scene.IsValid() || !scene.isLoaded)
+        {
+            return;
+        }
+
+        GameObject[] roots = scene.GetRootGameObjects();
+        for (int i = 0; i < roots.Length; i++)
+        {
+            Renderer[] renderers = roots[i].GetComponentsInChildren<Renderer>(true);
+            for (int j = 0; j < renderers.Length; j++)
+            {
+                Renderer renderer = renderers[j];
+                if (renderer == null)
+                {
+                    continue;
+                }
+
+                hiddenSceneRenderers.Add(renderer);
+                rendererEnabledStates.Add(renderer.enabled);
+                renderer.enabled = false;
+            }
+
+            Canvas[] canvases = roots[i].GetComponentsInChildren<Canvas>(true);
+            for (int j = 0; j < canvases.Length; j++)
+            {
+                Canvas canvas = canvases[j];
+                if (canvas == null)
+                {
+                    continue;
+                }
+
+                hiddenSceneCanvases.Add(canvas);
+                canvasEnabledStates.Add(canvas.enabled);
+                canvas.enabled = false;
+            }
+
+            Camera[] cameras = roots[i].GetComponentsInChildren<Camera>(true);
+            for (int j = 0; j < cameras.Length; j++)
+            {
+                Camera camera = cameras[j];
+                if (camera == null)
+                {
+                    continue;
+                }
+
+                blackedSceneCameras.Add(camera);
+                cameraClearFlags.Add(camera.clearFlags);
+                cameraBackgroundColors.Add(camera.backgroundColor);
+                camera.clearFlags = CameraClearFlags.SolidColor;
+                camera.backgroundColor = Color.black;
+            }
+        }
+    }
+
+    private void RestoreHiddenSceneObjects()
+    {
+        for (int i = 0; i < hiddenSceneRenderers.Count; i++)
+        {
+            if (hiddenSceneRenderers[i] != null)
+            {
+                hiddenSceneRenderers[i].enabled = rendererEnabledStates[i];
+            }
+        }
+
+        for (int i = 0; i < hiddenSceneCanvases.Count; i++)
+        {
+            if (hiddenSceneCanvases[i] != null)
+            {
+                hiddenSceneCanvases[i].enabled = canvasEnabledStates[i];
+            }
+        }
+
+        hiddenSceneRenderers.Clear();
+        rendererEnabledStates.Clear();
+        hiddenSceneCanvases.Clear();
+        canvasEnabledStates.Clear();
+        blackedSceneCameras.Clear();
+        cameraClearFlags.Clear();
+        cameraBackgroundColors.Clear();
+    }
+
+    /// <summary>
     /// Forms a colourful rotating tunnel just beyond the selected gate, then
     /// sweeps the tunnel through the player's starting position and fully behind
     /// them. The headset remains under normal XR tracking throughout.
     /// </summary>
     public IEnumerator PlayPsychedelicGatePassage(float duration)
+    {
+        yield return PlayPsychedelicGatePassage(duration, null);
+    }
+
+    public IEnumerator PlayPsychedelicGatePassage(float duration, Func<bool> videoReadyToReveal)
     {
         Initialize();
 
@@ -240,7 +439,8 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             viewerStartPosition,
             passageDirection,
             gateDistance,
-            safeDuration);
+            safeDuration,
+            videoReadyToReveal);
 
         DestroyActivePassage();
         canvasGroup.alpha = 0f;
@@ -397,6 +597,15 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     {
         manualPassageTestRunning = false;
         IsManualPreviewSession = false;
+        blackEnvironmentActive = false;
+
+        if (sceneLoadedSubscribed)
+        {
+            SceneManager.sceneLoaded -= HandleSceneLoaded;
+            sceneLoadedSubscribed = false;
+        }
+
+        RestoreBlackEnvironment();
         DestroyActivePassage();
     }
 
