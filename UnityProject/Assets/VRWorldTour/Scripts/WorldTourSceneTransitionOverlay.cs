@@ -240,6 +240,16 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     /// </summary>
     public void RevealVideoEnvironment()
     {
+        // The camera is still rendering black. Put an opaque UI veil over it
+        // before restoring the skybox so the 360 world cannot flash through.
+        if (canvasGroup != null)
+        {
+            canvasGroup.gameObject.SetActive(true);
+            canvasGroup.alpha = 1f;
+            canvasGroup.blocksRaycasts = true;
+            canvasGroup.interactable = false;
+        }
+
         blackEnvironmentActive = false;
         RestoreHiddenSceneObjects(false);
 
@@ -255,7 +265,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         ClearBlackCameraSnapshots();
 
         Debug.Log(
-            "Destination 360 environment revealed behind the final vortex passage.",
+            "Destination 360 environment is ready. The opaque black veil will now reveal it smoothly.",
             this);
     }
 
