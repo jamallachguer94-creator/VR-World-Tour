@@ -218,8 +218,8 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
             yield break;
         }
 
-        // Do not activate the destination yet. The tunnel will reach its
-        // hold position around the tracked player while the scene loads.
+        // Do not activate the destination yet. The tunnel is already centered
+        // around the tracked player and remains there while the scene loads.
         loadOperation.allowSceneActivation = false;
 
         bool videoReady = false;
