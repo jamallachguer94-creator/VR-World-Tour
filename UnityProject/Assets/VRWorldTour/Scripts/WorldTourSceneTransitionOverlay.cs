@@ -46,7 +46,10 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
 
     // Prevent proximity-based gate entry from launching a real scene transition
     // while the isolated visual preview is running.
-    public static bool IsManualPassagePreviewActive { get; private set; }
+    // Once the isolated preview has been used, keep proximity auto-entry locked
+    // for the remainder of this Play Mode session. This prevents the player from
+    // immediately being routed into a destination while trying to inspect the result.
+    public static bool IsManualPreviewSession { get; private set; }
 
     public void Initialize()
     {
@@ -281,7 +284,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         }
 
         manualPassageTestRunning = true;
-        IsManualPassagePreviewActive = true;
+        IsManualPreviewSession = true;
         StartCoroutine(RunManualPassageTest());
     }
 
@@ -311,9 +314,11 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         Debug.Log("Starting isolated Triangular Trip passage preview. No scene will be loaded.", this);
         yield return PlayTriangularTripDeparture(5.208f);
         activatedGate = previousGate;
+        // Keep proximity activation suppressed until Play Mode is stopped.
+        // The user can then restart Play Mode to test a real destination gate.
         manualPassageTestRunning = false;
-        IsManualPassagePreviewActive = false;
-        Debug.Log("Isolated Triangular Trip passage preview finished.", this);
+        Debug.Log("Isolated Triangular Trip passage preview finished. " +
+                  "Automatic gate entry remains suppressed until Play Mode is restarted.", this);
     }
 
     /// <summary>
@@ -705,11 +710,8 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     private void OnDestroy()
     {
         SceneManager.sceneLoaded -= HandleTransitionSceneLoaded;
-        if (manualPassageTestRunning)
-        {
-            manualPassageTestRunning = false;
-            IsManualPassagePreviewActive = false;
-        }
+        manualPassageTestRunning = false;
+        IsManualPreviewSession = false;
         HideCorridorCopies();
     }
 
