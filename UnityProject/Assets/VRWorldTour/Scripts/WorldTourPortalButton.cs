@@ -73,7 +73,7 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
         if (!autoEnterOnProximity ||
             isOpening ||
             portalVisual == null ||
-            WorldTourSceneTransitionOverlay.IsManualPassagePreviewActive)
+            WorldTourSceneTransitionOverlay.IsManualPreviewSession)
         {
             return;
         }
