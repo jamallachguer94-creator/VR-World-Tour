@@ -253,8 +253,8 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
             portalVisual.PlayActivation();
         }
 
-        // Use this activated gate as the entrance point for the Triangular Trip passage.
-        // Its appearance and the existing proximity activation remain unchanged.
+        // Use this activated gate as the origin of the procedural psychedelic passage.
+        // The gate visuals remain untouched; the approach trigger starts the transition.
         Transform activatedGate = portalVisual != null ? portalVisual.transform : transform;
         router.OpenExperience(experienceIndex, activatedGate);
     }
