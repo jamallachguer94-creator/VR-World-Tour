@@ -320,10 +320,12 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
                 if (videoController.HasRenderedFirstFrame)
                 {
-                    transitionOverlay.RevealVideoEnvironment();
+                    // The first frame is decoded and playing, but keep the
+                    // camera and destination scene black until the vortex has
+                    // completed its final exit.
                     videoShown = true;
                     Debug.Log(
-                        $"First 360 frame for '{sceneName}' is ready. Releasing the vortex for the final reveal.",
+                        $"First 360 frame for '{sceneName}' is ready. Holding it behind black while the vortex completes its exit.",
                         videoController);
                     videoReady = true;
                 }
@@ -354,6 +356,13 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
                 string.IsNullOrEmpty(videoFailure)
                     ? "360 VIDEO COULD NOT START"
                     : "360 VIDEO NOT READY");
+        }
+        else
+        {
+            // The tunnel has completely disappeared against black. Restore the
+            // destination skybox behind an opaque veil, then smoothly uncover it.
+            transitionOverlay.RevealVideoEnvironment();
+            yield return transitionOverlay.FadeFromBlack(FadeDurationSeconds);
         }
     }
 
