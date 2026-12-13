@@ -70,7 +70,10 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
 
     private void Update()
     {
-        if (!autoEnterOnProximity || isOpening || portalVisual == null)
+        if (!autoEnterOnProximity ||
+            isOpening ||
+            portalVisual == null ||
+            WorldTourSceneTransitionOverlay.IsManualPassagePreviewActive)
         {
             return;
         }
