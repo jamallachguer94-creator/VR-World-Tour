@@ -230,10 +230,13 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
             () => passageFinished = true));
 
         float sceneLoadStart = Time.unscaledTime;
+        bool sceneLoadWarningLogged = false;
         while (loadOperation.progress < 0.9f)
         {
-            if (Time.unscaledTime - sceneLoadStart > VideoPrepareTimeoutSeconds)
+            if (!sceneLoadWarningLogged &&
+                Time.unscaledTime - sceneLoadStart > VideoPrepareTimeoutSeconds)
             {
+                sceneLoadWarningLogged = true;
                 Debug.LogWarning(
                     $"Scene '{sceneName}' is still preloading. The vortex will remain visible until the scene and video are ready.",
                     this);
