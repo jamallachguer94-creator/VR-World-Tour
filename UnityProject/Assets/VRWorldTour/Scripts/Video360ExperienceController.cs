@@ -27,7 +27,11 @@ public sealed class Video360ExperienceController : MonoBehaviour
     private Material previousSkyboxMaterial;
     private bool playWhenPrepared;
     private bool isPreparing;
+    private bool frameReadySubscribed;
+
     public bool HasPreparationFailed { get; private set; }
+    public bool HasRenderedFirstFrame { get; private set; }
+    public bool IsVideoPlaying => videoPlayer != null && videoPlayer.isPlaying
 
     public bool CanPrepare =>
         enabled && videoPlayer != null && videoClip != null && videoTexture != null;
@@ -171,6 +175,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
         }
 
         playWhenPrepared = false;
+        HasRenderedFirstFrame = false;
         PrepareVideo();
     }
 
@@ -189,6 +194,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
         }
 
         playWhenPrepared = false;
+        BeginFirstFrameTracking();
         videoPlayer.Play();
     }
 
@@ -206,6 +212,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
             return;
         }
 
+        BeginFirstFrameTracking();
         videoPlayer.Play();
     }
 
@@ -240,6 +247,8 @@ public sealed class Video360ExperienceController : MonoBehaviour
     {
         playWhenPrepared = false;
         isPreparing = false;
+        HasRenderedFirstFrame = false;
+        StopFirstFrameTracking();
 
         if (videoPlayer != null)
         {
@@ -265,7 +274,56 @@ public sealed class Video360ExperienceController : MonoBehaviour
         if (playWhenPrepared)
         {
             playWhenPrepared = false;
+            BeginFirstFrameTracking();
             source.Play();
+        }
+    }
+
+    private void BeginFirstFrameTracking()
+    {
+        HasRenderedFirstFrame = false;
+
+        if (videoPlayer == null)
+        {
+            return;
+        }
+
+        videoPlayer.sendFrameReadyEvents = true;
+        if (!frameReadySubscribed)
+        {
+            videoPlayer.frameReady += HandleFrameReady;
+            frameReadySubscribed = true;
+        }
+    }
+
+    private void HandleFrameReady(VideoPlayer source, long frameIndex)
+    {
+        if (frameIndex < 0)
+        {
+            return;
+        }
+
+        HasRenderedFirstFrame = true;
+        source.sendFrameReadyEvents = false;
+        source.frameReady -= HandleFrameReady;
+        frameReadySubscribed = false;
+
+        Debug.Log("360 video rendered its first frame. The destination environment is ready to reveal.", this);
+    }
+
+    private void StopFirstFrameTracking()
+    {
+        if (videoPlayer == null)
+        {
+            frameReadySubscribed = false;
+            return;
+        }
+
+        videoPlayer.sendFrameReadyEvents = false;
+        if (frameReadySubscribed)
+        {
+            videoPlayer.frameReady -= HandleFrameReady;
+            frameReadySubscribed = false;
         }
     }
 
@@ -281,6 +339,7 @@ public sealed class Video360ExperienceController : MonoBehaviour
     {
         if (videoPlayer != null)
         {
+            StopFirstFrameTracking();
             videoPlayer.prepareCompleted -= HandlePrepared;
             videoPlayer.errorReceived -= HandleVideoError;
         }
