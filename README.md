@@ -1,6 +1,6 @@
 # VR World Tour
 
-Projet Unity VR destiné à Meta Quest, avec **sept expériences vidéo 360°** et un menu principal.
+Projet Unity VR destiné à Meta Quest, avec **six expériences vidéo 360° et une expérience Backrooms interactive** et un menu principal.
 
 ## Les sept expériences
 
@@ -8,13 +8,13 @@ Projet Unity VR destiné à Meta Quest, avec **sept expériences vidéo 360°** 
 |---|---|
 | `Experience01` | NASA — Astronaut Training / Space Walk |
 | `Experience02` | Luzern–Interlaken Express — Switzerland |
-| `Experience03` | It — 360° |
+| `Experience03` | THE BACKROOMS — labyrinthe VR interactif |
 | `Experience04` | BBC — Spacewalk |
 | `Experience05` | SpongeBob — Take a 360° VR Tour of the Krusty Krab |
 | `Experience06` | Granny VR 360 |
 | `Experience07` | Anıtkabir 360° Panorama |
 
-Les sept scènes d'expérience sont alimentées par sept MP4 locaux. `Experience07` n'est plus un emplacement Coming Soon : l'outil de création restaure aussi son objet vidéo si une ancienne copie locale l'avait supprimé.
+Six scènes d'expérience utilisent des MP4 locaux ; Experience03 est une expérience VR interactive sans vidéo. `Experience07` n'est plus un emplacement Coming Soon : l'outil de création restaure aussi son objet vidéo si une ancienne copie locale l'avait supprimé.
 
 ## Métadonnées vidéo communiquées
 
@@ -54,23 +54,32 @@ Les captures Windows ne donnent pas le codec vidéo exact ni le layout stéréos
 Depuis le menu supérieur **VR World Tour** :
 
 - **Create Experience06-07 and Update Seven-Experience Menu** : crée ou répare les scènes 06/07 sans charger plusieurs OVRCameraRig en même temps, veille à ce qu'elles conservent un VideoPlayer et un AudioSource, synchronise les sept routeurs et reconstruit les cartes.
-- **Repair Audio Import for 7 Project Videos** : active et vérifie l'import des pistes audio.
-- **Configure 360 Video Players in 7 Populated Scenes** : assigne les sept VideoClips, AudioSources, RenderTextures et Skybox Materials en fonction des dimensions réellement importées.
-- **Audit Seven-Experience Project** : vérifie les sept vidéos, les scènes, le menu, le routage, les composants Meta XR et les références audio.
+- **Repair Audio Import for 6 Project Videos** : active et vérifie l'import des pistes audio.
+- **Configure 360 Video Players in 6 Video Scenes** : assigne les six VideoClips, AudioSources, RenderTextures et Skybox Materials en fonction des dimensions réellement importées.
+- **Audit Seven-Experience Project** : vérifie les six vidéos, les scènes, le menu, le routage, les composants Meta XR et la scène Backrooms.
 - **Create 3D Portal Hub** : remplace les sept cartes du menu par un auditorium fermé avec un dôme LED animé, sept portails, des plaques descriptives, des effets d'énergie colorés et un déplacement au joystick. Le modèle Ancient Portal Frame de Sketchfab est ajusté automatiquement au sol et à une hauteur cible.
 
 Pour créer le hub, importer le modèle GLB, créer un prefab Unity puis suivre [docs/PORTAL_HUB_SETUP.md](docs/PORTAL_HUB_SETUP.md). Aucun téléchargement d'environnement supplémentaire n'est nécessaire : la salle, le toit animé, la texture et les matériaux sont générés dans Unity.
 
-Ordre conseillé : créer/réparer les scènes 06/07 → vérifier l'import audio → configurer les sept lecteurs → lancer l'audit → créer le hub 3D → tester les sept scènes et les interactions dans Meta XR Simulator puis sur casque.
+Ordre conseillé : créer/réparer les scènes 06/07 → vérifier l'import audio des six vidéos → configurer les six lecteurs → lancer l'audit → créer le hub 3D → lancer Replace Experience03 With Backrooms → tester les sept scènes et les interactions sur Meta XR Simulator puis sur casque.
 
 ## Médias 360°
 
-Les fichiers vidéo restent dans `Assets/VRWorldTour/Media/360Videos` et sont volontairement ignorés par Git. Chaque MP4 doit être présent localement dans ce dossier. Le script identifie les clips par les noms de fichiers ou leurs identifiants présents dans les noms.
+Les fichiers vidéo restent dans `Assets/VRWorldTour/Media/360Videos` et sont volontairement ignorés par Git. Chaque MP4 doit être présent localement dans ce dossier. Experience03 n'a plus de MP4 associé. Le script identifie les clips par les noms de fichiers ou leurs identifiants présents dans les noms.
 
-Ne pas recadrer ni étirer les vidéos pour leur imposer un ratio 2:1. Le matériau `Experience03_360Skybox` conserve provisoirement le layout Side by Side, car le premier essai a réduit le fractionnement observé, mais le rendu final doit encore être validé. Les autres matériaux gardent leurs layouts actuels jusqu'à confirmation visuelle.
+Ne pas recadrer ni étirer les vidéos pour leur imposer un ratio 2:1. Experience03 a été convertie en تجربة Backrooms تفاعلية وتستعمل حركة الجلوس والـsnap turning والوحوش المراقبة والباب الذي يعيد اللاعب إلى الـHub.
 
 ## Préparation Android
 
 Consulter [docs/ANDROID_BUILD_TEST.md](docs/ANDROID_BUILD_TEST.md) pour vérifier le profil Meta Quest, les huit scènes, IL2CPP/ARM64 et générer un APK de test.
 
 Consulter [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) pour distinguer les changements versionnés, les vérifications locales et les tâches restantes.
+
+
+## Experience03 — THE BACKROOMS
+
+Experience03 is now a seated first-person VR maze for Meta Quest 3, not a 360 video. Pull the project branch, allow Unity to compile, then run **VR World Tour > Replace Experience03 With Backrooms** once. The tool replaces old video/environment content while preserving the existing OVRCameraRig, tracked controller/hand visuals, router and Meta ray UI infrastructure.
+
+Controls: left thumbstick moves, right thumbstick snap-turns, headset tracking controls looking, and the right controller A button activates BACK near the exit. In Editor Play Mode use WASD, hold right mouse button to look, and press E near the exit. The watchers do not chase or attack; they only look toward the player.
+
+See [docs/BACKROOMS_EXPERIENCE03.md](docs/BACKROOMS_EXPERIENCE03.md) for the complete setup and validation sequence.

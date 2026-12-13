@@ -86,7 +86,14 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
             "DESTINATION 07"
         };
 
-        BeginTransition(experienceSceneNames[index], displayNames[index], true, activatedGate);
+        // Experience03 is an interactive level, not a 360 video.
+        // Keep the synchronized video passage for the other six experiences.
+        bool destinationUses360Video = index != 2;
+        BeginTransition(
+            experienceSceneNames[index],
+            displayNames[index],
+            destinationUses360Video,
+            activatedGate);
     }
 
     public void ReturnToMainMenu()

@@ -29,7 +29,7 @@ public sealed class MainMenuUIController : MonoBehaviour
     {
         "NASA SPACEWALK",
         "SWISS TRAIN",
-        "IT 360",
+        "THE BACKROOMS",
         "BBC SPACEWALK",
         "KRUSTY KRAB",
         "GRANNY VR",

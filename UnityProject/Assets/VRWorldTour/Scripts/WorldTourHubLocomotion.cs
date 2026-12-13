@@ -62,6 +62,24 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     private bool previousCursorVisible;
     private CursorLockMode previousCursorLockMode;
 
+    /// <summary>Configure the existing XR rig for seated Backrooms movement.</summary>
+    public void ConfigureForBackrooms(Transform trackedHead)
+    {
+        headTransform = trackedHead;
+        enableSmoothMovement = true;
+        moveSpeed = 1.35f;
+        alignSpawnToHubFloor = true;
+        trackingSpaceHeightOffset = 0f;
+        enableSnapTurn = true;
+        snapTurnAngle = 30f;
+        snapTurnCooldown = 0.30f;
+
+        if (characterController == null)
+            characterController = GetComponent<CharacterController>();
+        if (characterController != null)
+            ConfigureCharacterController();
+    }
+
     private void Awake()
     {
         characterController = GetComponent<CharacterController>();
