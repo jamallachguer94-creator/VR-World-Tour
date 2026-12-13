@@ -8,7 +8,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
     private const int RequiredExperienceCount = 7;
     private const float MinimumTransitionSeconds = 5f;
     private const float FadeDurationSeconds = 0.95f;
-    private const float PsychedelicPassageSeconds = 6.2f;
+    private const float PsychedelicPassageSeconds = 6.8f;
     private const float VideoPrepareTimeoutSeconds = 45f;
 
     public static ExperienceSceneRouter Instance { get; private set; }
@@ -155,12 +155,9 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         transitionOverlay.SetDestination(displayName);
         transitionOverlay.SetActivatedGate(activatedGate);
 
-        // A colourful vortex forms just beyond the selected gate, sweeps through
-        // the viewer, and clears behind them before the screen fades to black.
-        yield return transitionOverlay.PlayPsychedelicGatePassage(PsychedelicPassageSeconds);
-        transitionOverlay.SetActivatedGate(null);
-        yield return transitionOverlay.FadeToBlack(FadeDurationSeconds);
-
+        // Start loading the destination in the background while the player sees
+        // the gate ignition and vortex. Keep the current world active until the
+        // passage is completely finished and the fade has covered the view.
         AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
             sceneName,
             LoadSceneMode.Single);
@@ -168,10 +165,43 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         if (loadOperation == null)
         {
             Debug.LogError($"Unity could not start loading scene '{sceneName}'.", this);
-            yield return transitionOverlay.FadeFromBlack(FadeDurationSeconds);
+            transitionOverlay.SetActivatedGate(null);
             FinishTransition();
             yield break;
         }
+
+        loadOperation.allowSceneActivation = false;
+
+        if (waitFor360Video && activatedGate != null)
+        {
+            Debug.Log(
+                $"Portal approach accepted. Showing the psychedelic passage before revealing '{sceneName}'.",
+                this);
+
+            yield return transitionOverlay.PlayPsychedelicGatePassage(PsychedelicPassageSeconds);
+        }
+
+        transitionOverlay.SetActivatedGate(null);
+        yield return transitionOverlay.FadeToBlack(FadeDurationSeconds);
+
+        // Unity pauses async scene loading at 0.9 while activation is disabled.
+        // Wait here under black, then activate only after the vortex has cleared.
+        float sceneReadyStart = Time.unscaledTime;
+        while (loadOperation.progress < 0.9f &&
+               Time.unscaledTime - sceneReadyStart < VideoPrepareTimeoutSeconds)
+        {
+            yield return null;
+        }
+
+        if (loadOperation.progress < 0.9f)
+        {
+            Debug.LogWarning(
+                $"Scene '{sceneName}' is taking longer than expected to preload. " +
+                "Keeping the view black until Unity finishes the load.",
+                this);
+        }
+
+        loadOperation.allowSceneActivation = true;
 
         while (!loadOperation.isDone)
         {
