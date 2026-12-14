@@ -1,61 +1,49 @@
 using UnityEngine;
-using UnityEngine.XR;
-using UnityEngine.InputSystem;
-using XRInputDevice = UnityEngine.XR.InputDevice;
-using XRCommonUsages = UnityEngine.XR.CommonUsages;
 
-/// <summary>Shows BACK near the exit; A on the right controller returns to the hub.</summary>
+/// <summary>
+/// Walk-through exit for THE BACKROOMS.
+/// Approaching the EXIT automatically loads the portal hub; no controller button is required.
+/// </summary>
 [DisallowMultipleComponent]
 public sealed class BackroomsExitInteraction : MonoBehaviour
 {
     [SerializeField] private Transform playerRoot;
     [SerializeField] private Transform headTransform;
     [SerializeField] private Transform promptRoot;
-    [SerializeField, Min(0.5f)] private float activationDistance = 3.1f;
+    [SerializeField, Min(0.5f)] private float activationDistance = 3.6f;
 
-    private XRInputDevice rightController;
-    private bool previousPressed;
+    private bool returnStarted;
 
     private void Awake()
     {
         ResolveReferences();
-        if (promptRoot != null) promptRoot.gameObject.SetActive(false);
+        MakeDoorPassable();
+        if (promptRoot != null)
+            promptRoot.gameObject.SetActive(false);
     }
 
     private void Update()
     {
         ResolveReferences();
-        if (playerRoot == null) return;
 
-        Vector3 playerPosition = playerRoot.position;
+        Transform playerReference = headTransform != null ? headTransform : playerRoot;
+        if (playerReference == null)
+            return;
+
+        Vector3 playerPosition = playerReference.position;
         Vector3 exitPosition = transform.position;
         playerPosition.y = 0f;
         exitPosition.y = 0f;
-        bool near = (playerPosition - exitPosition).sqrMagnitude <=
-                    activationDistance * activationDistance;
 
-        if (promptRoot != null)
-        {
-            if (promptRoot.gameObject.activeSelf != near)
-                promptRoot.gameObject.SetActive(near);
+        bool nearExit = (playerPosition - exitPosition).sqrMagnitude <=
+                        activationDistance * activationDistance;
 
-            if (near && headTransform != null)
-            {
-                Vector3 towardPlayer = headTransform.position - promptRoot.position;
-                towardPlayer.y = 0f;
-                if (towardPlayer.sqrMagnitude > 0.001f)
-                    promptRoot.rotation = Quaternion.LookRotation(towardPlayer.normalized, Vector3.up);
-            }
-        }
+        UpdatePrompt(nearExit);
 
-        bool pressed = ReadReturnButton();
-        if (near && pressed && !previousPressed)
-        {
-            ExperienceSceneRouter router = ExperienceSceneRouter.Instance;
-            if (router != null) router.ReturnToMainMenu();
-            else Debug.LogError("ExperienceSceneRouter.Instance is missing.", this);
-        }
-        previousPressed = pressed;
+        // The portal hub return is automatic and deliberately does not depend on
+        // XR controller input, which differs between hand tracking and controllers.
+        if (nearExit && !returnStarted)
+            ReturnToPortalHub();
     }
 
     private void ResolveReferences()
@@ -63,23 +51,64 @@ public sealed class BackroomsExitInteraction : MonoBehaviour
         if (playerRoot == null)
         {
             GameObject rig = GameObject.Find("OVRCameraRig");
-            if (rig != null) playerRoot = rig.transform;
+            if (rig != null)
+                playerRoot = rig.transform;
         }
+
         if (headTransform == null && Camera.main != null)
             headTransform = Camera.main.transform;
-        if (!rightController.isValid)
-            rightController = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
     }
 
-    private bool ReadReturnButton()
+    private void MakeDoorPassable()
     {
-#if UNITY_EDITOR
-        if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame) return true;
-#endif
-        if (!rightController.isValid)
-            rightController = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
-        return rightController.isValid &&
-               rightController.TryGetFeatureValue(XRCommonUsages.primaryButton, out bool pressed) &&
-               pressed;
+        // Older saved scenes may still have the original solid door collider.
+        // Disable it at runtime so the EXIT can be walked through.
+        Transform panel = transform.Find("Exit_Door_Panel");
+        if (panel == null)
+            return;
+
+        Collider panelCollider = panel.GetComponent<Collider>();
+        if (panelCollider != null)
+            panelCollider.enabled = false;
+    }
+
+    private void UpdatePrompt(bool visible)
+    {
+        if (promptRoot == null)
+            return;
+
+        if (promptRoot.gameObject.activeSelf != visible)
+            promptRoot.gameObject.SetActive(visible);
+
+        if (!visible || headTransform == null)
+            return;
+
+        Vector3 towardPlayer = headTransform.position - promptRoot.position;
+        towardPlayer.y = 0f;
+        if (towardPlayer.sqrMagnitude > 0.001f)
+            promptRoot.rotation = Quaternion.LookRotation(towardPlayer.normalized, Vector3.up);
+    }
+
+    private void ReturnToPortalHub()
+    {
+        ExperienceSceneRouter router = ExperienceSceneRouter.Instance;
+        if (router == null)
+            router = FindAnyObjectByType<ExperienceSceneRouter>();
+
+        if (router == null)
+        {
+            Debug.LogError("Cannot return to the portal hub: ExperienceSceneRouter is missing.", this);
+            return;
+        }
+
+        if (router.IsTransitioning)
+        {
+            returnStarted = true;
+            return;
+        }
+
+        returnStarted = true;
+        Debug.Log("Backrooms EXIT reached. Returning to the portal hub (MainMenu).", this);
+        router.ReturnToMainMenu();
     }
 }

@@ -85,7 +85,7 @@ public static class WorldTourBackroomsSetup
                 "• Three imported Backrooms monsters (Library Entity, Bacteria, Smiler)\n" +
                 "• Monsters stay passive and turn to observe the player\n" +
                 "• Original procedural fluorescent hum\n" +
-                "• Exit prompt: press A on the right controller to return to the hub\n\n" +
+                "• Approach EXIT to return automatically to the portal hub\n\n" +
                 "Editor preview: WASD, hold right mouse button to look, E near the exit.\n" +
                 "A physical Meta Quest 3 build is still required for final device validation.",
                 "OK");
@@ -510,8 +510,9 @@ public static class WorldTourBackroomsSetup
         exitRoot.transform.SetParent(root, false);
         exitRoot.transform.localPosition = new Vector3(CellCenter(ExitX, Size - 1).x, 0f, exitZ);
 
+        // The exit is a walk-through portal, not a solid door.
         Cube(exitRoot.transform, "Exit_Door_Panel", new Vector3(0f, 1.18f, 0f),
-            new Vector3(1.72f, 2.36f, 0.13f), door, true);
+            new Vector3(1.72f, 2.36f, 0.13f), door, false);
         Cube(exitRoot.transform, "Exit_Frame_Left", new Vector3(-0.96f, 1.30f, 0f),
             new Vector3(0.16f, 2.60f, 0.22f), frame, false);
         Cube(exitRoot.transform, "Exit_Frame_Right", new Vector3(0.96f, 1.30f, 0f),
@@ -527,9 +528,9 @@ public static class WorldTourBackroomsSetup
         prompt.transform.localPosition = new Vector3(0f, 2.05f, -1.10f);
         Cube(prompt.transform, "Prompt_Background", Vector3.zero,
             new Vector3(1.90f, 0.72f, 0.08f), promptMat, false);
-        WorldText(prompt.transform, "Prompt_Back", "BACK",
+        WorldText(prompt.transform, "Prompt_Back", "PORTALS",
             new Vector3(0f, 0.13f, 0.055f), Quaternion.identity, 0.115f, Color.white);
-        WorldText(prompt.transform, "Prompt_Hint", "PRESS A TO RETURN",
+        WorldText(prompt.transform, "Prompt_Hint", "WALK HERE TO RETURN",
             new Vector3(0f, -0.20f, 0.055f), Quaternion.identity, 0.045f,
             new Color(0.78f, 0.84f, 0.72f, 1f));
         prompt.SetActive(false);
@@ -539,7 +540,7 @@ public static class WorldTourBackroomsSetup
         serialized.FindProperty("playerRoot").objectReferenceValue = rig;
         serialized.FindProperty("headTransform").objectReferenceValue = head;
         serialized.FindProperty("promptRoot").objectReferenceValue = prompt.transform;
-        serialized.FindProperty("activationDistance").floatValue = 3.1f;
+        serialized.FindProperty("activationDistance").floatValue = 3.6f;
         serialized.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(interaction);
     }
