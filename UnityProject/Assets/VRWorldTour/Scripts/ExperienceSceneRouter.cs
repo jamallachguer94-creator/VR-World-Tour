@@ -28,6 +28,12 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
     private bool isLoading;
     private WorldTourSceneTransitionOverlay transitionOverlay;
 
+    // The hub scene is reloaded when an experience ends, so preserve the
+    // player's exact portal-hub rig pose on this persistent router.
+    private bool hasSavedHubSpawn;
+    private Vector3 savedHubRigPosition;
+    private Quaternion savedHubRigRotation;
+
     public bool IsTransitioning { get; private set; }
 
     private void Awake()
@@ -85,6 +91,11 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
             "DESTINATION 04", "DESTINATION 05", "DESTINATION 06",
             "DESTINATION 07"
         };
+
+        // Save the exact position and orientation where the player activated
+        // the gate. MainMenu is recreated on return, so its new XR rig must be
+        // restored to this pose rather than its default spawn point.
+        CaptureHubSpawn();
 
         // Experience03 is an interactive level, not a 360 video.
         // Keep the synchronized video passage for the other six experiences.
@@ -192,6 +203,10 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         {
             yield return null;
         }
+
+        // Allow the reloaded MainMenu XR rig and its spawn-grounding coroutine
+        // to initialize, then put the player back at the saved gate-entry pose.
+        yield return RestoreHubSpawn();
 
         float elapsed = Time.unscaledTime - transitionStartTime;
         float timeBeforeReveal = MinimumTransitionSeconds - elapsed - FadeDurationSeconds;
@@ -386,6 +401,113 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         {
             onFinished();
         }
+    }
+
+    private void CaptureHubSpawn()
+    {
+        if (SceneManager.GetActiveScene().name != mainMenuSceneName)
+        {
+            return;
+        }
+
+        Transform rig = FindHubRigRoot();
+        if (rig == null)
+        {
+            hasSavedHubSpawn = false;
+            Debug.LogWarning(
+                "Could not save the portal-hub spawn: OVRCameraRig was not found.",
+                this);
+            return;
+        }
+
+        savedHubRigPosition = rig.position;
+        savedHubRigRotation = rig.rotation;
+        hasSavedHubSpawn = true;
+
+        Debug.Log(
+            $"Saved portal-hub return pose at {savedHubRigPosition} " +
+            $"with rotation {savedHubRigRotation.eulerAngles}.",
+            this);
+    }
+
+    private IEnumerator RestoreHubSpawn()
+    {
+        if (!hasSavedHubSpawn)
+        {
+            yield break;
+        }
+
+        // WorldTourHubLocomotion grounds the newly loaded rig during Start().
+        // Wait through that setup so it cannot overwrite our restored position.
+        for (int i = 0; i < 4; i++)
+        {
+            yield return null;
+        }
+
+        Transform rig = FindHubRigRoot();
+        if (rig == null)
+        {
+            Debug.LogError(
+                "Could not restore the portal-hub spawn: OVRCameraRig was not found after loading MainMenu.",
+                this);
+            yield break;
+        }
+
+        CharacterController controller = rig.GetComponent<CharacterController>();
+        bool controllerWasEnabled = controller != null && controller.enabled;
+        if (controllerWasEnabled)
+        {
+            controller.enabled = false;
+        }
+
+        rig.SetPositionAndRotation(savedHubRigPosition, savedHubRigRotation);
+
+        if (controllerWasEnabled)
+        {
+            controller.enabled = true;
+        }
+
+        Physics.SyncTransforms();
+        hasSavedHubSpawn = false;
+
+        Debug.Log(
+            $"Restored the player to the original portal-hub position {savedHubRigPosition} " +
+            $"and rotation {savedHubRigRotation.eulerAngles}.",
+            this);
+    }
+
+    private static Transform FindHubRigRoot()
+    {
+        GameObject rigObject = GameObject.Find("OVRCameraRig");
+        if (rigObject != null)
+        {
+            return rigObject.transform;
+        }
+
+        Camera[] cameras = FindObjectsByType<Camera>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None);
+
+        for (int i = 0; i < cameras.Length; i++)
+        {
+            if (cameras[i] == null)
+            {
+                continue;
+            }
+
+            Transform current = cameras[i].transform;
+            while (current != null)
+            {
+                if (current.name == "OVRCameraRig")
+                {
+                    return current;
+                }
+
+                current = current.parent;
+            }
+        }
+
+        return null;
     }
 
     private void FinishTransition()
