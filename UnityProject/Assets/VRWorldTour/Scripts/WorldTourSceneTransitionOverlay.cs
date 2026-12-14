@@ -21,7 +21,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
     private bool manualPassageTestRunning;
     private bool blackEnvironmentActive;
     private bool sceneLoadedSubscribed;
-    private int blackEnvironmentSceneHandle = -1;
+    private SceneHandle blackEnvironmentSceneHandle = SceneHandle.None;
 
     private readonly List<Renderer> hiddenSceneRenderers = new List<Renderer>();
     private readonly List<bool> rendererEnabledStates = new List<bool>();
@@ -431,7 +431,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         blackedSceneCameras.Clear();
         cameraClearFlags.Clear();
         cameraBackgroundColors.Clear();
-        blackEnvironmentSceneHandle = -1;
+        blackEnvironmentSceneHandle = SceneHandle.None;
     }
 
     /// <summary>
@@ -580,7 +580,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         }
 
         WorldTourPortalButton[] portalButtons =
-            FindObjectsByType<WorldTourPortalButton>(FindObjectsSortMode.None);
+            FindObjectsByType<WorldTourPortalButton>();
 
         Transform bestGate = null;
         float bestAlignment = 0.35f;
@@ -630,7 +630,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             return mainCamera;
         }
 
-        Camera[] cameras = FindObjectsByType<Camera>(FindObjectsSortMode.None);
+        Camera[] cameras = FindObjectsByType<Camera>();
         for (int i = 0; i < cameras.Length; i++)
         {
             if (cameras[i] != null && cameras[i].isActiveAndEnabled)
