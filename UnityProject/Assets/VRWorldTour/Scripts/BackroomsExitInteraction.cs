@@ -12,6 +12,8 @@ public sealed class BackroomsExitInteraction : MonoBehaviour
     [SerializeField] private Transform promptRoot;
     [SerializeField, Min(0.5f)] private float activationDistance = 3.6f;
 
+    [SerializeField] private BackroomsEncounters encounters;
+
     private bool returnStarted;
 
     private void Awake()
@@ -38,12 +40,21 @@ public sealed class BackroomsExitInteraction : MonoBehaviour
         bool nearExit = (playerPosition - exitPosition).sqrMagnitude <=
                         activationDistance * activationDistance;
 
-        UpdatePrompt(nearExit);
+        UpdatePrompt(nearExit && (encounters == null || encounters.Complete));
 
         // The portal hub return is automatic and deliberately does not depend on
         // XR controller input, which differs between hand tracking and controllers.
-        if (nearExit && !returnStarted)
-            ReturnToPortalHub();
+        if (!nearExit || returnStarted)
+            return;
+
+        // Locked until all four monsters have been encountered.
+        if (encounters != null && !encounters.Complete)
+        {
+            encounters.RemindLocked();
+            return;
+        }
+
+        ReturnToPortalHub();
     }
 
     private void ResolveReferences()
@@ -79,14 +90,6 @@ public sealed class BackroomsExitInteraction : MonoBehaviour
 
         if (promptRoot.gameObject.activeSelf != visible)
             promptRoot.gameObject.SetActive(visible);
-
-        if (!visible || headTransform == null)
-            return;
-
-        Vector3 towardPlayer = headTransform.position - promptRoot.position;
-        towardPlayer.y = 0f;
-        if (towardPlayer.sqrMagnitude > 0.001f)
-            promptRoot.rotation = Quaternion.LookRotation(towardPlayer.normalized, Vector3.up);
     }
 
     private void ReturnToPortalHub()

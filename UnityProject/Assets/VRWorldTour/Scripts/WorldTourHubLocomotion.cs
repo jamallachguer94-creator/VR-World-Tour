@@ -10,7 +10,8 @@ using XRCommonUsages = UnityEngine.XR.CommonUsages;
 ///
 /// VR:
 /// - Left thumbstick moves relative to the headset's horizontal facing.
-/// - Right thumbstick performs snap turning.
+/// - Press the left stick to sprint.
+/// - Right thumbstick turns (snap by default; click the right stick to switch to smooth turning).
 ///
 /// Desktop Play Mode:
 /// - WASD moves the player around the hub.
@@ -42,6 +43,21 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
     [SerializeField] private bool enableSnapTurn = true;
     [SerializeField, Range(15f, 60f)] private float snapTurnAngle = 30f;
     [SerializeField, Range(0.1f, 1f)] private float snapTurnCooldown = 0.28f;
+
+    [SerializeField, Range(30f, 120f)] private float smoothTurnSpeed = 70f;
+    [SerializeField] private bool useSnapTurn = true;
+
+    [Header("Comfort")]
+    [SerializeField, Min(1f)] private float sprintMultiplier = 1.8f;
+    [SerializeField, Min(0.5f)] private float acceleration = 7f;
+
+    private const float DesktopEyeHeight = 1.6f;
+
+    private Vector3 planarVelocity;
+    private bool sprinting, leftClickWasDown, rightClickWasDown, snapArmed = true;
+
+    public bool UsingSnapTurn => useSnapTurn;
+    public bool IsSprinting => sprinting;
 
     [Header("Desktop Play Mode Controls")]
     [SerializeField] private bool enableDesktopPlayModeControls = true;
@@ -94,6 +110,19 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
 
     private IEnumerator Start()
     {
+        // Head height must be measured from the floor, not from where the headset started.
+        if (OVRManager.instance != null)
+            OVRManager.instance.trackingOriginType = OVRManager.TrackingOrigin.FloorLevel;
+
+        // Without a headset the tracked camera sits on the floor; lift it for desktop testing.
+        if (Application.isEditor && !XRSettings.isDeviceActive && headTransform != null &&
+            headTransform.parent != null && headTransform.parent != transform)
+        {
+            Vector3 eye = headTransform.parent.localPosition;
+            eye.y = DesktopEyeHeight;
+            headTransform.parent.localPosition = eye;
+        }
+
         if (!alignSpawnToHubFloor)
         {
             yield break;
@@ -130,9 +159,19 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         Vector2 movementAxis = ReadThumbstick(leftController);
         Vector2 turnAxis = ReadThumbstick(rightController);
 
+        bool leftClick = ReadClick(leftController);
+        if (leftClick && !leftClickWasDown) sprinting = !sprinting;
+        leftClickWasDown = leftClick;
+        if (movementAxis.sqrMagnitude < stickDeadZone * stickDeadZone) sprinting = false;
+
+        bool rightClick = ReadClick(rightController);
+        if (rightClick && !rightClickWasDown) useSnapTurn = !useSnapTurn;
+        rightClickWasDown = rightClick;
+
         ApplyDesktopControls(ref movementAxis);
+        FollowHead();
         ApplyMovement(movementAxis);
-        ApplySnapTurn(turnAxis.x);
+        ApplyTurn(turnAxis.x);
     }
 
     private void OnDisable()
@@ -166,7 +205,7 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
 
         GUI.Label(
             new Rect(14f, 14f, 345f, 56f),
-            "DESKTOP HUB PREVIEW\nWASD: move   SHIFT: sprint   Hold RMB: look   ESC: release mouse",
+            "DESKTOP PREVIEW\nWASD: move   SHIFT: sprint   Hold RMB: look   ESC: release mouse",
             style);
     }
 
@@ -373,14 +412,11 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
             return;
         }
 
-        if (axis.sqrMagnitude < stickDeadZone * stickDeadZone)
-        {
+        float magnitude = Mathf.Min(1f, axis.magnitude);
+        if (magnitude < stickDeadZone)
             axis = Vector2.zero;
-        }
-        else
-        {
-            axis = Vector2.ClampMagnitude(axis, 1f);
-        }
+        else   // rescale so speed starts at zero just outside the dead zone
+            axis = axis.normalized * ((magnitude - stickDeadZone) / (1f - stickDeadZone));
 
         Transform head = headTransform != null ? headTransform : transform;
         Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
@@ -392,8 +428,10 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
         float speed = desktopMovementActive
             ? desktopMoveSpeed * (desktopSprintActive ? desktopSprintMultiplier : 1f)
-            : moveSpeed;
-        Vector3 horizontalVelocity = (forward * axis.y + right * axis.x) * speed;
+            : moveSpeed * (sprinting ? sprintMultiplier : 1f);
+        Vector3 wanted = (forward * axis.y + right * axis.x) * speed;
+        planarVelocity = Vector3.MoveTowards(planarVelocity, wanted, acceleration * Time.deltaTime);
+        Vector3 horizontalVelocity = planarVelocity;
 
         if (characterController.isGrounded && verticalVelocity < 0f)
         {
@@ -408,19 +446,47 @@ public sealed class WorldTourHubLocomotion : MonoBehaviour
         characterController.Move(movement * Time.deltaTime);
     }
 
-    private void ApplySnapTurn(float horizontalAxis)
+    private void ApplyTurn(float horizontalAxis)
     {
-        if (!enableSnapTurn || Mathf.Abs(horizontalAxis) < 0.7f ||
-            Time.time < nextSnapTurnTime)
+        if (!enableSnapTurn) return;
+        Transform head = headTransform != null ? headTransform : transform;
+
+        if (!useSnapTurn)
         {
+            if (Mathf.Abs(horizontalAxis) > stickDeadZone)
+                transform.RotateAround(head.position, Vector3.up,
+                    horizontalAxis * smoothTurnSpeed * Time.deltaTime);
             return;
         }
 
-        float direction = Mathf.Sign(horizontalAxis);
-        Transform head = headTransform != null ? headTransform : transform;
-        transform.RotateAround(head.position, Vector3.up, direction * snapTurnAngle);
+        // One snap per flick: the stick has to return towards the centre first.
+        if (Mathf.Abs(horizontalAxis) < 0.35f) snapArmed = true;
+        if (!snapArmed || Mathf.Abs(horizontalAxis) < 0.7f || Time.time < nextSnapTurnTime) return;
+        transform.RotateAround(head.position, Vector3.up, Mathf.Sign(horizontalAxis) * snapTurnAngle);
         nextSnapTurnTime = Time.time + snapTurnCooldown;
+        snapArmed = false;
     }
+
+    /// <summary>Keeps the body capsule under the headset so physical steps still collide.</summary>
+    private void FollowHead()
+    {
+        if (headTransform == null) return;
+        Vector3 local = transform.InverseTransformPoint(headTransform.position);
+        Vector3 offset = new Vector3(local.x - characterController.center.x, 0f,
+            local.z - characterController.center.z);
+        if (offset.sqrMagnitude < 0.0004f) return;
+
+        // Move the capsule to the head, letting walls stop it.
+        Vector3 before = transform.position;
+        characterController.Move(transform.TransformVector(offset));
+        Vector3 moved = transform.position - before;
+        moved.y = 0f;
+        transform.position -= moved;
+        characterController.center += transform.InverseTransformVector(moved);
+    }
+
+    private static bool ReadClick(XRInputDevice device) =>
+        device.isValid && device.TryGetFeatureValue(XRCommonUsages.primary2DAxisClick, out bool down) && down;
 
     private static float NormalizeAngle(float angle)
     {

@@ -335,11 +335,11 @@ public static class WorldTourProjectAudit
         else
             passed.Add("Experience03 Backrooms has one interactive exit.");
 
-        BackroomsWatcherLookAt[] watchers = FindAll<BackroomsWatcherLookAt>(scene);
-        if (watchers.Length < 2)
-            errors.Add("Experience03 Backrooms must contain at least two passive watchers.");
+        BackroomsMonster[] monsters = FindAll<BackroomsMonster>(scene);
+        if (monsters.Length != 4)
+            errors.Add("Experience03 Backrooms must contain exactly four monsters.");
         else
-            passed.Add("Experience03 Backrooms has " + watchers.Length + " passive watchers.");
+            passed.Add("Experience03 Backrooms has four monsters.");
 
         Transform floor = FindTransform(scene, "Hub_Floor");
         Collider floorCollider = floor != null ? floor.GetComponent<Collider>() : null;

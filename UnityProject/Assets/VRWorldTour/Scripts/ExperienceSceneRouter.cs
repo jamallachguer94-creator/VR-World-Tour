@@ -206,7 +206,10 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
         // Allow the reloaded MainMenu XR rig and its spawn-grounding coroutine
         // to initialize, then put the player back at the saved gate-entry pose.
-        yield return RestoreHubSpawn();
+        // Only the hub gets the saved pose back. Non-video experiences (the Backrooms)
+        // also use this path and must keep their own spawn point.
+        if (sceneName == mainMenuSceneName)
+            yield return RestoreHubSpawn();
 
         float elapsed = Time.unscaledTime - transitionStartTime;
         float timeBeforeReveal = MinimumTransitionSeconds - elapsed - FadeDurationSeconds;

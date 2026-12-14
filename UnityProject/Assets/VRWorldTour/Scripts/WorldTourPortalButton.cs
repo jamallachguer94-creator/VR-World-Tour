@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
@@ -24,13 +25,23 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
 
     [Header("Automatic Gate Entry")]
     public bool autoEnterOnProximity = true;
-    [Min(0.25f)] public float autoEnterDistance = 2.4f;
+    [Min(0.25f)] public float autoEnterDistance = 1.7f;
+    [Min(0.1f)] public float dwellSeconds = 1.5f;
+    [Min(0.25f)] public float promptDistance = 4f;
+    public TextMesh prompt;
     [Min(0.5f)] public float autoEnterVerticalRange = 2.4f;
 
     private Button button;
     private bool isOpening;
     private Coroutine informationRoutine;
     private Transform playerHead;
+    private float dwell;
+    private bool armed;          // set once the player has been outside the entry area
+    private bool wasNear;
+    private bool confirmWasDown;
+
+    /// <summary>0..1 progress of standing in the portal.</summary>
+    public float Charge => Mathf.Clamp01(dwell / dwellSeconds);
 
     private void Awake()
     {
@@ -94,16 +105,61 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
 
         Vector3 gatePosition = portalVisual.transform.position;
         Vector3 headPosition = playerHead.position;
-        Vector2 horizontalOffset = new Vector2(
-            headPosition.x - gatePosition.x,
-            headPosition.z - gatePosition.z);
+        Vector3 toGate = gatePosition - headPosition;
+        toGate.y = 0f;
+        float distance = toGate.magnitude;
 
-        if (horizontalOffset.sqrMagnitude <= autoEnterDistance * autoEnterDistance &&
-            Mathf.Abs(headPosition.y - gatePosition.y) <= autoEnterVerticalRange)
+        bool near = distance <= promptDistance;
+        if (near != wasNear)
         {
-            Debug.Log("Approaching portal. Starting the gate passage at " + horizontalOffset.magnitude.ToString("F2") + " m.", this);
+            wasNear = near;
+            portalVisual.SetHighlighted(near);
+            if (near) Play("portal_near");
+        }
+
+        // Re-arm only after stepping away, so returning next to a portal never re-enters it.
+        if (distance > autoEnterDistance + 0.4f) armed = true;
+
+        Vector3 look = Vector3.ProjectOnPlane(playerHead.forward, Vector3.up);
+        bool inside = armed && distance <= autoEnterDistance &&
+                      Mathf.Abs(headPosition.y - gatePosition.y) <= autoEnterVerticalRange &&
+                      Vector3.Angle(look, toGate) <= 45f;
+
+        dwell = inside ? dwell + Time.deltaTime : 0f;
+
+        // Trigger (either hand) or the E key enters immediately while inside.
+        bool confirm = TriggerDown(UnityEngine.XR.XRNode.RightHand) || TriggerDown(UnityEngine.XR.XRNode.LeftHand) ||
+                       (Keyboard.current != null && Keyboard.current.eKey.isPressed);
+        bool confirmed = inside && confirm && !confirmWasDown;
+        confirmWasDown = confirm;
+
+        if (prompt != null)
+        {
+            string text = !near ? string.Empty
+                : !inside ? "WALK UP AND FACE THE PORTAL"
+                : $"HOLD STILL TO ENTER  {Mathf.RoundToInt(Charge * 100f)}%\nor press TRIGGER / E";
+            if (prompt.text != text) prompt.text = text;
+        }
+
+        if (inside && (confirmed || dwell >= dwellSeconds))
+        {
+            Play("portal_enter");
             BeginOpenExperience();
         }
+    }
+
+    private static bool TriggerDown(UnityEngine.XR.XRNode node)
+    {
+        var device = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(node);
+        return device.isValid &&
+               device.TryGetFeatureValue(UnityEngine.XR.CommonUsages.triggerButton, out bool down) && down;
+    }
+
+    private void Play(string clipName)
+    {
+        AudioClip clip = Resources.Load<AudioClip>("Backrooms/" + clipName);
+        if (clip == null || portalVisual == null) return;
+        AudioSource.PlayClipAtPoint(clip, portalVisual.transform.position + Vector3.up * 1.6f, 0.6f);
     }
 
     private void OnDestroy()
