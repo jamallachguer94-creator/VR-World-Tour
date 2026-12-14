@@ -653,7 +653,6 @@ public static class WorldTourBackroomsSetup
 
             FitToHeight(visual, root.transform, spec.height);
             if (spec.kind == BackroomsMonster.Kind.Bacteria) Darken(visual);
-            if (spec.kind == BackroomsMonster.Kind.SirenHead) Optimise(visual);
             foreach (Renderer r in visual.GetComponentsInChildren<Renderer>(true))
             {
                 r.shadowCastingMode = ShadowCastingMode.Off;
@@ -793,76 +792,6 @@ public static class WorldTourBackroomsSetup
         EditorUtility.SetDirty(material);
         foreach (Renderer r in visual.GetComponentsInChildren<Renderer>(true))
             r.sharedMaterials = r.sharedMaterials.Select(_ => material).ToArray();
-    }
-
-    /// <summary>Lighter copies of very dense skinned meshes (vertex clustering). Source files stay untouched.</summary>
-    private static void Optimise(GameObject visual)
-    {
-        var skinned = visual.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-        int before = skinned.Sum(s => s.sharedMesh.triangles.Length / 3);
-        if (before <= 45000) return;
-        string path = Generated + "/SirenHead_Quest.asset";
-        AssetDatabase.DeleteAsset(path);
-        Mesh container = null;
-        int after = 0;
-        foreach (SkinnedMeshRenderer renderer in skinned)
-        {
-            Mesh source = renderer.sharedMesh;
-            // Grid fineness relative to the whole model; small props keep their detail.
-            float cell = source.triangles.Length / 3 > 9000 ? Mathf.Max(0.0001f, source.bounds.size.magnitude) / 62f : 0f;
-            Mesh mesh = cell > 0f ? Cluster(source, cell) : UnityEngine.Object.Instantiate(source);
-            mesh.name = source.name + "_Quest";
-            after += mesh.triangles.Length / 3;
-            if (container == null) { container = mesh; AssetDatabase.CreateAsset(mesh, path); }
-            else AssetDatabase.AddObjectToAsset(mesh, container);
-            renderer.sharedMesh = mesh;
-            PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
-        }
-        Debug.Log($"Siren Head triangles {before} -> {after} (generated copy).");
-    }
-
-    private static Mesh Cluster(Mesh source, float cell)
-    {
-        Vector3[] v = source.vertices, n = source.normals;
-        Vector2[] uv = source.uv;
-        BoneWeight[] weights = source.boneWeights;
-        var map = new int[v.Length];
-        var lookup = new Dictionary<(Vector3Int, Vector3Int, Vector2Int, int), int>();
-        var keep = new List<int>();
-        for (int i = 0; i < v.Length; i++)
-        {
-            var key = (
-                Vector3Int.FloorToInt(v[i] / cell),
-                n.Length > 0 ? Vector3Int.RoundToInt(n[i]) : Vector3Int.zero,
-                uv.Length > 0 ? Vector2Int.FloorToInt(uv[i] * 24f) : Vector2Int.zero,
-                weights.Length > 0 ? weights[i].boneIndex0 : 0);
-            if (!lookup.TryGetValue(key, out int index))
-            {
-                lookup[key] = index = keep.Count;
-                keep.Add(i);
-            }
-            map[i] = index;
-        }
-
-        var mesh = new Mesh();
-        if (keep.Count > 65000) mesh.indexFormat = IndexFormat.UInt32;
-        mesh.vertices = keep.Select(i => v[i]).ToArray();
-        if (n.Length > 0) mesh.normals = keep.Select(i => n[i]).ToArray();
-        if (uv.Length > 0) mesh.uv = keep.Select(i => uv[i]).ToArray();
-        if (source.tangents.Length > 0) { Vector4[] t = source.tangents; mesh.tangents = keep.Select(i => t[i]).ToArray(); }
-        if (weights.Length > 0) mesh.boneWeights = keep.Select(i => weights[i]).ToArray();
-        mesh.bindposes = source.bindposes;
-
-        var triangles = new List<int>();
-        int[] src = source.triangles;
-        for (int i = 0; i < src.Length; i += 3)
-        {
-            int a = map[src[i]], b = map[src[i + 1]], c = map[src[i + 2]];
-            if (a != b && b != c && a != c) { triangles.Add(a); triangles.Add(b); triangles.Add(c); }
-        }
-        mesh.SetTriangles(triangles, 0);
-        mesh.bounds = source.bounds;
-        return mesh;
     }
 
     // ------------------------------------------------------------------ gameplay objects

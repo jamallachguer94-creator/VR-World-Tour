@@ -103,6 +103,16 @@ public sealed class WorldTourPortalButton : MonoBehaviour, IPointerEnterHandler,
             return;
         }
 
+        // Never arm while a transition runs: the rig is still being moved to its saved pose,
+        // which lies inside the portal the player left by.
+        ExperienceSceneRouter activeRouter = ExperienceSceneRouter.Instance;
+        if (activeRouter != null && activeRouter.IsTransitioning)
+        {
+            armed = false;
+            dwell = 0f;
+            return;
+        }
+
         Vector3 gatePosition = portalVisual.transform.position;
         Vector3 headPosition = playerHead.position;
         Vector3 toGate = gatePosition - headPosition;
