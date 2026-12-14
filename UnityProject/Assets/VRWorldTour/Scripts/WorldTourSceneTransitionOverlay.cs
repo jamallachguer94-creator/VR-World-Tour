@@ -580,7 +580,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
         }
 
         WorldTourPortalButton[] portalButtons =
-            FindObjectsByType<WorldTourPortalButton>();
+            FindObjectsByType<WorldTourPortalButton>(FindObjectsSortMode.None);
 
         Transform bestGate = null;
         float bestAlignment = 0.35f;
@@ -630,7 +630,7 @@ public sealed class WorldTourSceneTransitionOverlay : MonoBehaviour
             return mainCamera;
         }
 
-        Camera[] cameras = FindObjectsByType<Camera>();
+        Camera[] cameras = FindObjectsByType<Camera>(FindObjectsSortMode.None);
         for (int i = 0; i < cameras.Length; i++)
         {
             if (cameras[i] != null && cameras[i].isActiveAndEnabled)

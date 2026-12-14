@@ -281,7 +281,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
 
         Video360ExperienceController[] videoControllers =
             FindObjectsByType<Video360ExperienceController>(
-                FindObjectsInactive.Include);
+                FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         Video360ExperienceController videoController = null;
         for (int i = 0; i < videoControllers.Length; i++)
@@ -484,7 +484,7 @@ public sealed class ExperienceSceneRouter : MonoBehaviour
         }
 
         Camera[] cameras = FindObjectsByType<Camera>(
-            FindObjectsInactive.Include);
+            FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         for (int i = 0; i < cameras.Length; i++)
         {
