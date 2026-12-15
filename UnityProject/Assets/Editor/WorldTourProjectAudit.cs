@@ -29,7 +29,7 @@ public static class WorldTourProjectAudit
 
     private static readonly string[] PopulatedVideoExperiences =
     {
-        "Experience01", "Experience02", "Experience03", "Experience04",
+        "Experience01", "Experience02", "Experience04",
         "Experience05", "Experience06", "Experience07"
     };
 
@@ -283,6 +283,10 @@ public static class WorldTourProjectAudit
         {
             AuditMainMenu(scene, errors, warnings, passed);
         }
+        else if (sceneName == "Experience03")
+        {
+            AuditRouterArray(scene, sceneName, errors, passed);
+        }
         else
         {
             AuditExperienceUI(scene, sceneName, errors, warnings, passed);
@@ -302,10 +306,57 @@ public static class WorldTourProjectAudit
                 sceneName, players, controllers, errors, warnings, passed,
                 expectedVideoToken);
         }
+        else if (sceneName == "Experience03")
+        {
+            AuditBackroomsScene(scene, players, controllers, errors, warnings, passed);
+        }
         else if (players.Length > 0 || controllers.Length > 0)
         {
             warnings.Add(sceneName + " has video components even though no video was expected by this audit.");
         }
+    }
+
+    private static void AuditBackroomsScene(
+        Scene scene,
+        VideoPlayer[] players,
+        Video360ExperienceController[] controllers,
+        List<string> errors,
+        List<string> warnings,
+        List<string> passed)
+    {
+        if (FindAll<WorldTourHubLocomotion>(scene).Length != 1)
+            errors.Add("Experience03 Backrooms must have exactly one seated locomotion controller.");
+        else
+            passed.Add("Experience03 Backrooms has seated controller locomotion.");
+
+        BackroomsExitInteraction[] exits = FindAll<BackroomsExitInteraction>(scene);
+        if (exits.Length != 1)
+            errors.Add("Experience03 Backrooms must have exactly one interactive exit.");
+        else
+            passed.Add("Experience03 Backrooms has one interactive exit.");
+
+        BackroomsMonster[] monsters = FindAll<BackroomsMonster>(scene);
+        if (monsters.Length != 4)
+            errors.Add("Experience03 Backrooms must contain exactly four monsters.");
+        else
+            passed.Add("Experience03 Backrooms has four monsters.");
+
+        Transform floor = FindTransform(scene, "Hub_Floor");
+        Collider floorCollider = floor != null ? floor.GetComponent<Collider>() : null;
+        if (floorCollider == null || !floorCollider.enabled)
+            errors.Add("Experience03 Backrooms is missing its collidable Hub_Floor.");
+        else
+            passed.Add("Experience03 Backrooms has a collidable floor.");
+
+        if (FindTransform(scene, "OVRCameraRig") == null)
+            errors.Add("Experience03 Backrooms is missing OVRCameraRig.");
+        else
+            passed.Add("Experience03 Backrooms preserves the Meta XR camera rig.");
+
+        if (players.Length > 0 || controllers.Length > 0)
+            errors.Add("Experience03 Backrooms must not retain the old video player.");
+        else
+            passed.Add("Experience03 Backrooms no longer depends on a 360 video.");
     }
 
     private static void AuditMainMenu(
