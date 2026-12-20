@@ -379,7 +379,7 @@ public static class WorldTour360VideoSceneSetup
             }
         }
 
-        SetMaterialFloat(material, "_Exposure", 0.5f); // Reduce over-bright 360 video skyboxes.
+        SetMaterialFloat(material, "_Exposure", 0.35f); // Reduce over-bright 360 video skyboxes.
 
         if (material.HasProperty("_Tint"))
         {

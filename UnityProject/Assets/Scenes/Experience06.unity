@@ -502,13 +502,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Video360ExperienceController
   videoPlayer: {fileID: 1063189740}
-  videoClip: {fileID: 32900000, guid: ef633e7c745612849b095575dd769b1f, type: 3}
+  videoClip: {fileID: 32900000, guid: 3eed130f78bd3e749a23a5e8d20a6bde, type: 3}
   playOnStart: 1
   loopVideo: 1
   audioSource: {fileID: 1063189739}
   audioVolume: 1
-  videoTexture: {fileID: 8400000, guid: eed3e56f4e83f9c488bf4396caf16b99, type: 2}
-  panoramicSkyboxMaterial: {fileID: 2100000, guid: 78fe601527d33d74fbd12dc51bf1ea47, type: 2}
+  videoTexture: {fileID: 8400000, guid: 63950fac0c06b474da890042f2c2f75c, type: 2}
+  panoramicSkyboxMaterial: {fileID: 2100000, guid: b2b29d4e9349eb14d9bcb566e8e0915a, type: 2}
 --- !u!82 &1063189739
 AudioSource:
   m_ObjectHideFlags: 0
@@ -614,11 +614,11 @@ VideoPlayer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1063189737}
   m_Enabled: 1
-  m_VideoClip: {fileID: 32900000, guid: ef633e7c745612849b095575dd769b1f, type: 3}
+  m_VideoClip: {fileID: 32900000, guid: 3eed130f78bd3e749a23a5e8d20a6bde, type: 3}
   m_TargetCameraAlpha: 1
   m_TargetCamera3DLayout: 0
   m_TargetCamera: {fileID: 0}
-  m_TargetTexture: {fileID: 8400000, guid: eed3e56f4e83f9c488bf4396caf16b99, type: 2}
+  m_TargetTexture: {fileID: 8400000, guid: 63950fac0c06b474da890042f2c2f75c, type: 2}
   m_TimeReference: 0
   m_TargetMaterialRenderer: {fileID: 0}
   m_TargetMaterialProperty: <noninit>
@@ -3232,6 +3232,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Locomotor
       objectReference: {fileID: 0}
+    - target: {fileID: 5568758619435239318, guid: 46fdef3df9a5a354caf7692f85e5eff2, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5568758619435239319, guid: 46fdef3df9a5a354caf7692f85e5eff2, type: 3}
       propertyPath: m_RootOrder
       value: 9
@@ -3308,10 +3312,6 @@ PrefabInstance:
       propertyPath: _centerEyeCamera
       value: 
       objectReference: {fileID: 1148823312}
-    - target: {fileID: 5568758619435239318, guid: 46fdef3df9a5a354caf7692f85e5eff2, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
